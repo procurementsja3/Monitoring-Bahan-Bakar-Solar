@@ -25,7 +25,7 @@
     <div id="login-modal" class="fixed inset-0 bg-black/60 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden fade-in">
             <div class="bg-slate-800 p-4 text-white flex justify-between items-center">
-                <h3 class="font-bold text-lg"><i class="fas fa-lock mr-2"></i>Login Sistem</h3>
+                <h3 class="font-bold text-lg"><i class="fas fa-lock mr-2"></i>Login Admin</h3>
                 <button onclick="toggleLoginModal()" class="text-slate-300 hover:text-white transition"><i class="fas fa-times"></i></button>
             </div>
             <form onsubmit="handleLogin(event)" class="p-6 space-y-4">
@@ -172,6 +172,21 @@
         </div>
     </div>
 
+    <!-- Confirm Lock / Unlock Data Modal -->
+    <div id="lock-confirm-modal" class="fixed inset-0 bg-black/60 hidden z-[115] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center fade-in">
+            <div id="lock-modal-icon-wrap" class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i id="lock-modal-icon" class="fas fa-lock text-2xl"></i>
+            </div>
+            <h3 id="lock-modal-title" class="font-bold text-xl text-slate-800 mb-2">Kunci Data Restore?</h3>
+            <p id="lock-modal-message" class="text-slate-600 mb-6 text-sm">Seluruh data PO, Kedatangan, dan Pengeluaran manual yang sudah ada di Firebase akan dikunci sehingga tidak bisa diedit, dihapus, ditimpa restore, atau terhapus saat Reset / Sinkronisasi.</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeLockConfirmModal()" class="px-4 py-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition font-medium flex-1">Batal</button>
+                <button id="lock-modal-confirm-btn" onclick="executeToggleLockRestore()" class="px-4 py-2 text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition font-medium flex-1">Ya, Kunci</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Info/Error Modal for Google Sheets Sync Guidance -->
     <div id="info-modal" class="fixed inset-0 bg-black/60 hidden z-[120] flex items-center justify-center p-4 backdrop-blur-sm">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 fade-in">
@@ -217,7 +232,7 @@
             </div>
             <div class="px-4 pt-4 pb-2" id="user-info-display">
                 <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Status Akses:</p>
-                <p class="text-sm font-medium text-white" id="current-user-role">Tamu (Read-Only)</p>
+                <p class="text-sm font-medium text-white" id="current-user-role">Pengguna Umum</p>
             </div>
             <nav class="flex-1 px-4 py-4 space-y-2">
                 <button onclick="navigate('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-slate-900 border-l-4 border-blue-500 transition-colors font-semibold">
@@ -276,14 +291,17 @@
                                 <option value="SJA KARAWANG">SJA KARAWANG</option>
                             </select>
                         </div>
-                        <div class="flex gap-2">
+                        <div class="flex flex-wrap gap-2">
                             <button onclick="confirmResetAll()" id="btn-reset-data" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2 hidden admin-only-btn">
                                 <i class="fas fa-trash-alt"></i> Reset Data
                             </button>
                             <button onclick="backupData()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2 hidden admin-only-btn">
                                 <i class="fas fa-download"></i> Backup data
                             </button>
-                            <button onclick="document.getElementById('restore-file').click()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2 hidden admin-only-btn">
+                            <button onclick="confirmToggleLockRestore()" id="btn-lock-restore" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2 hidden admin-only-btn">
+                                <i class="fas fa-lock"></i> Kunci Data
+                            </button>
+                            <button onclick="handleRestoreButtonClick()" id="btn-restore-data" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2 hidden admin-only-btn">
                                 <i class="fas fa-upload"></i> Restore data
                             </button>
                             <input type="file" id="restore-file" accept=".json" class="hidden" onchange="restoreData(event)">
@@ -489,7 +507,7 @@
                     <h2 class="text-2xl font-bold mb-6 text-slate-800">Input PO Procurement Solar</h2>
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <div class="lg:col-span-1 bg-white rounded-xl shadow-sm p-6 h-fit relative">
-                            <div id="po-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center rounded-xl transition-all">
+                            <div id="po-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center rounded-xl transition-all hidden">
                                 <i class="fas fa-lock text-4xl text-slate-400 mb-3 drop-shadow-sm"></i>
                                 <p class="text-sm font-bold text-slate-700 text-center px-4" id="po-lock-msg">Login sebagai Purchasing</p>
                             </div>
@@ -511,7 +529,7 @@
                             </form>
                         </div>
                         <div class="lg:col-span-2 bg-white rounded-xl shadow-sm overflow-hidden flex flex-col h-fit max-h-[70vh] relative">
-                            <div id="po-table-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center rounded-xl transition-all">
+                            <div id="po-table-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center rounded-xl transition-all hidden">
                                 <i class="fas fa-lock text-4xl text-slate-400 mb-3"></i>
                                 <p class="text-sm font-bold text-slate-700 text-center px-4" id="po-table-lock-msg">Login sebagai Purchasing</p>
                             </div>
@@ -531,7 +549,7 @@
                     <h2 class="text-2xl font-bold mb-6 text-slate-800">Penerimaan Solar Baru</h2>
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <div class="lg:col-span-1 bg-white rounded-xl shadow-sm p-6 h-fit relative">
-                            <div id="in-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center rounded-xl transition-all">
+                            <div id="in-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center rounded-xl transition-all hidden">
                                 <i class="fas fa-lock text-4xl text-slate-400 mb-3"></i><p class="text-sm font-bold text-slate-700 text-center px-4" id="in-lock-msg">Login sebagai Gudang</p>
                             </div>
                             <h3 class="font-bold text-slate-700 mb-4 pb-2 border-b">Input Kedatangan</h3>
@@ -561,7 +579,7 @@
                             </form>
                         </div>
                         <div class="lg:col-span-2 bg-white rounded-xl shadow-sm overflow-hidden flex flex-col h-fit max-h-[70vh] relative">
-                            <div id="in-table-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center rounded-xl transition-all">
+                            <div id="in-table-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center rounded-xl transition-all hidden">
                                 <i class="fas fa-lock text-4xl text-slate-400 mb-3"></i><p class="text-sm font-bold text-slate-700 text-center px-4" id="in-table-lock-msg">Login Gudang</p>
                             </div>
                             <div class="p-5 bg-slate-50 border-b border-slate-100"><h3 class="font-bold text-slate-700">Riwayat Kedatangan</h3></div>
@@ -590,7 +608,7 @@
                     <h2 class="text-2xl font-bold mb-6 text-slate-800">Pengeluaran Solar</h2>
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <div class="lg:col-span-1 bg-white rounded-xl shadow-sm p-6 h-fit relative">
-                            <div id="out-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center rounded-xl transition-all">
+                            <div id="out-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center rounded-xl transition-all hidden">
                                 <i class="fas fa-lock text-4xl text-slate-400 mb-3"></i><p class="text-sm font-bold text-slate-700 text-center px-4" id="out-lock-msg">Login Gudang</p>
                             </div>
                             <h3 class="font-bold text-slate-700 mb-4 pb-2 border-b">Input Pengeluaran</h3>
@@ -632,7 +650,7 @@
                         </div>
                         
                         <div class="lg:col-span-2 bg-white rounded-xl shadow-sm overflow-hidden flex flex-col h-fit max-h-[70vh] relative">
-                            <div id="out-table-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center rounded-xl transition-all">
+                            <div id="out-table-lock-overlay" class="absolute inset-0 bg-white/70 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center rounded-xl transition-all hidden">
                                 <i class="fas fa-lock text-4xl text-slate-400 mb-3 drop-shadow-sm"></i>
                                 <p class="text-sm font-bold text-slate-700 text-center px-4" id="out-table-lock-msg">Login sebagai Gudang untuk Melihat Riwayat Pengeluaran</p>
                             </div>
@@ -683,15 +701,7 @@
         let txCollection;
 
         const APP_USERS = {
-            "admin": { role: "admin", location: "ALL", pass: "Admin123", displayName: "Super Admin" },
-            "purc_sepanjang": { role: "purchasing", location: "SJA SEPANJANG", pass: "Purc123", displayName: "Purc. Sepanjang" },
-            "purc_semarang": { role: "purchasing", location: "SJA SEMARANG", pass: "Purc123", displayName: "Purc. Semarang" },
-            "purc_sukodono": { role: "purchasing", location: "SJA SUKODONO", pass: "Purc123", displayName: "Purc. Sukodono" },
-            "purc_karawang": { role: "purchasing", location: "SJA KARAWANG", pass: "Purc123", displayName: "Purc. Karawang" },
-            "gdg_sepanjang": { role: "gudang", location: "SJA SEPANJANG", pass: "Gdg123", displayName: "Gudang Sepanjang" },
-            "gdg_semarang": { role: "gudang", location: "SJA SEMARANG", pass: "Gdg123", displayName: "Gudang Semarang" },
-            "gdg_sukodono": { role: "gudang", location: "SJA SUKODONO", pass: "Gdg123", displayName: "Gudang Sukodono" },
-            "gdg_karawang": { role: "gudang", location: "SJA KARAWANG", pass: "Gdg123", displayName: "Gudang Karawang" }
+            "admin": { role: "admin", location: "ALL", pass: "Admin123", displayName: "Super Admin" }
         };
 
         let transactions = [];
@@ -844,19 +854,11 @@
         function applyLocationLock() {
             const formSelects = ['po-lokasi', 'in-lokasi', 'out-lokasi'];
             const filterDashboard = document.getElementById('dashboard-filter-lokasi');
-            if (currentUser && (currentUser.role === 'purchasing' || currentUser.role === 'gudang')) {
-                formSelects.forEach(id => {
-                    const el = document.getElementById(id);
-                    if(el) { el.value = currentUser.location; el.disabled = true; }
-                });
-                if(filterDashboard) filterDashboard.value = currentUser.location;
-            } else {
-                formSelects.forEach(id => {
-                    const el = document.getElementById(id);
-                    if(el) { el.disabled = false; if(!currentUser) el.value = ''; }
-                });
-                if(filterDashboard && !currentUser) filterDashboard.value = 'ALL';
-            }
+            formSelects.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) { el.disabled = false; }
+            });
+            if(filterDashboard && !currentUser) filterDashboard.value = 'ALL';
         }
 
         function updateAuthUI() {
@@ -877,57 +879,35 @@
                 }
             };
 
-            if (currentUser) {
+            setLock('po-lock-overlay', '', false); setLock('in-lock-overlay', '', false); setLock('out-lock-overlay', '', false);
+            setLock('po-table-lock-overlay', '', false); setLock('in-table-lock-overlay', '', false); setLock('out-table-lock-overlay', '', false);
+
+            const isAdm = !!(currentUser && currentUser.role === 'admin');
+
+            if (isAdm) {
                 if(btnLogin) btnLogin.classList.add('hidden');
                 if(btnLogout) btnLogout.classList.remove('hidden');
                 if(mBtnLogin) mBtnLogin.classList.add('hidden');
                 if(mBtnLogout) mBtnLogout.classList.remove('hidden');
                 if(usernameDisplay) usernameDisplay.textContent = currentUser.displayName;
                 if(roleDisplay) roleDisplay.textContent = currentUser.displayName;
-                
-                setLock('po-lock-overlay', '', false); setLock('in-lock-overlay', '', false); setLock('out-lock-overlay', '', false);
-                setLock('po-table-lock-overlay', '', false); setLock('in-table-lock-overlay', '', false); setLock('out-table-lock-overlay', '', false);
-
-                if (currentUser.role === 'purchasing') {
-                    setLock('in-lock-overlay', 'Hanya untuk Gudang', true); setLock('out-lock-overlay', 'Hanya untuk Gudang', true);
-                    setLock('in-table-lock-overlay', 'Hanya untuk Gudang', true); setLock('out-table-lock-overlay', 'Hanya untuk Gudang', true);
-                } else if (currentUser.role === 'gudang') {
-                    setLock('po-lock-overlay', 'Hanya untuk Purchasing', true); setLock('po-table-lock-overlay', 'Hanya untuk Purchasing', true);
-                }
-
-                applyLocationLock();
-
-                const isAdm = currentUser.role === 'admin';
-                ['th-in-aksi', 'th-out-aksi', 'td-in-aksi-filter', 'td-out-aksi-filter', 'td-dash-out-aksi-filter', 'th-po-aksi', 'btn-reset-data'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if(el) { isAdm ? el.classList.remove('hidden') : el.classList.add('hidden'); }
-                });
-                allAdminAksiCols.forEach(col => isAdm ? col.classList.remove('hidden') : col.classList.add('hidden'));
-                adminOnlyBtns.forEach(btn => isAdm ? btn.classList.remove('hidden') : btn.classList.add('hidden'));
-
-                const btnSync = document.getElementById('btn-sync-sheets');
-                if(btnSync) { (isAdm || currentUser.role === 'gudang') ? btnSync.classList.remove('hidden') : btnSync.classList.add('hidden'); }
-
             } else {
                 if(btnLogin) btnLogin.classList.remove('hidden');
                 if(btnLogout) btnLogout.classList.add('hidden');
                 if(mBtnLogin) mBtnLogin.classList.remove('hidden');
                 if(mBtnLogout) mBtnLogout.classList.add('hidden');
                 if(usernameDisplay) usernameDisplay.textContent = "";
-                if(roleDisplay) roleDisplay.textContent = "Tamu (Read-Only)";
-                
-                setLock('po-lock-overlay', 'Login sebagai Purchasing', true); setLock('in-lock-overlay', 'Login sebagai Gudang', true); setLock('out-lock-overlay', 'Login Gudang', true);
-                setLock('po-table-lock-overlay', 'Login sebagai Purchasing', true); setLock('in-table-lock-overlay', 'Login sebagai Gudang', true); setLock('out-table-lock-overlay', 'Login Gudang', true);
-
-                applyLocationLock();
-
-                ['th-in-aksi', 'th-out-aksi', 'td-in-aksi-filter', 'td-out-aksi-filter', 'td-dash-out-aksi-filter', 'th-po-aksi', 'btn-reset-data', 'btn-sync-sheets'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if(el) el.classList.add('hidden');
-                });
-                allAdminAksiCols.forEach(col => col.classList.add('hidden'));
-                adminOnlyBtns.forEach(btn => btn.classList.add('hidden'));
+                if(roleDisplay) roleDisplay.textContent = "Pengguna Umum";
             }
+
+            applyLocationLock();
+
+            ['th-in-aksi', 'th-out-aksi', 'td-in-aksi-filter', 'td-out-aksi-filter', 'td-dash-out-aksi-filter', 'th-po-aksi', 'btn-reset-data', 'btn-sync-sheets'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) { isAdm ? el.classList.remove('hidden') : el.classList.add('hidden'); }
+            });
+            allAdminAksiCols.forEach(col => isAdm ? col.classList.remove('hidden') : col.classList.add('hidden'));
+            adminOnlyBtns.forEach(btn => isAdm ? btn.classList.remove('hidden') : btn.classList.add('hidden'));
             const paretoContainer = document.getElementById('pareto-chart-container');
             if (paretoContainer) { paretoContainer.classList.remove('hidden'); setTimeout(renderActiveChart, 100); }
             updateUI(); 
@@ -1170,19 +1150,150 @@
             });
         }
 
+        function isManualOrRestoreTx(trx) {
+            if (!trx) return false;
+            if (trx.type === 'PO' || trx.type === 'IN') return true;
+            if (trx.type === 'OUT') return !trx.id.toString().startsWith('GSYNC_');
+            return false;
+        }
+        function hasLockedData() {
+            return transactions.some(t => t.isLocked === true);
+        }
+        function renderAdminActionCell(id, trx) {
+            if (!(currentUser && currentUser.role === 'admin')) return '';
+            if (trx && trx.isLocked) {
+                return `<td class="p-4 text-center"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200" title="Data restore terkunci"><i class="fas fa-lock"></i> Terkunci</span></td>`;
+            }
+            return `<td class="p-4 text-center"><button onclick="openEditModal('${id}')" class="text-blue-500 hover:bg-blue-100 p-2 rounded-lg transition mr-1"><i class="fas fa-edit"></i></button><button onclick="confirmDelete('${id}')" class="text-red-500 hover:bg-red-100 p-2 rounded-lg transition"><i class="fas fa-trash-alt"></i></button></td>`;
+        }
+        function updateRestoreLockUI() {
+            const btnRestore = document.getElementById('btn-restore-data');
+            const btnLock = document.getElementById('btn-lock-restore');
+            const lockedCount = transactions.filter(t => t.isLocked === true).length;
+            const isLocked = lockedCount > 0;
+            if (btnRestore) {
+                if (isLocked) {
+                    btnRestore.disabled = true;
+                    btnRestore.className = 'bg-slate-400 cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2' + ((currentUser && currentUser.role === 'admin') ? '' : ' hidden') + ' admin-only-btn';
+                    btnRestore.innerHTML = '<i class="fas fa-lock"></i> Restore Terkunci';
+                    btnRestore.title = `${lockedCount} data restore sedang terkunci`;
+                } else {
+                    btnRestore.disabled = false;
+                    btnRestore.className = 'bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2' + ((currentUser && currentUser.role === 'admin') ? '' : ' hidden') + ' admin-only-btn';
+                    btnRestore.innerHTML = '<i class="fas fa-upload"></i> Restore data';
+                    btnRestore.title = 'Upload file JSON backup ke Firebase';
+                }
+            }
+            if (btnLock) {
+                if (isLocked) {
+                    btnLock.className = 'bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2' + ((currentUser && currentUser.role === 'admin') ? '' : ' hidden') + ' admin-only-btn';
+                    btnLock.innerHTML = `<i class="fas fa-lock"></i> Terkunci (${lockedCount})`;
+                    btnLock.title = 'Klik untuk membuka kunci data';
+                } else {
+                    btnLock.className = 'bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2' + ((currentUser && currentUser.role === 'admin') ? '' : ' hidden') + ' admin-only-btn';
+                    btnLock.innerHTML = '<i class="fas fa-lock"></i> Kunci Data';
+                    btnLock.title = 'Kunci seluruh data restore / manual yang sudah diupload ke Firebase';
+                }
+            }
+        }
+        function handleRestoreButtonClick() {
+            if (!currentUser || currentUser.role !== 'admin') return showToast("Akses ditolak.", "error");
+            if (hasLockedData()) return showToast("Data restore sudah terkunci! Buka kunci terlebih dahulu jika ingin restore ulang.", "error");
+            document.getElementById('restore-file').click();
+        }
+        function confirmToggleLockRestore() {
+            if (!currentUser || currentUser.role !== 'admin') return showToast("Akses ditolak.", "error");
+            if (!auth.currentUser) return showToast("Menunggu koneksi cloud...", "error");
+            const isLocked = hasLockedData();
+            const iconWrap = document.getElementById('lock-modal-icon-wrap');
+            const icon = document.getElementById('lock-modal-icon');
+            const title = document.getElementById('lock-modal-title');
+            const msg = document.getElementById('lock-modal-message');
+            const btn = document.getElementById('lock-modal-confirm-btn');
+            if (isLocked) {
+                const lockedCount = transactions.filter(t => t.isLocked === true).length;
+                iconWrap.className = 'w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4';
+                icon.className = 'fas fa-lock-open text-2xl';
+                title.textContent = 'Buka Kunci Data Restore?';
+                msg.innerHTML = `Saat ini terdapat <b>${lockedCount} data terkunci</b>. Jika dibuka, data dapat kembali diedit, dihapus, atau ditimpa melalui Restore Data.`;
+                btn.className = 'px-4 py-2 text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition font-medium flex-1';
+                btn.textContent = 'Ya, Buka Kunci';
+            } else {
+                const targetCount = transactions.filter(t => isManualOrRestoreTx(t) && !t.isLocked).length;
+                if (targetCount === 0) return showToast("Tidak ada data restore / manual untuk dikunci.", "error");
+                iconWrap.className = 'w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4';
+                icon.className = 'fas fa-lock text-2xl';
+                title.textContent = 'Kunci Data Restore?';
+                msg.innerHTML = `Sebanyak <b>${targetCount} data</b> (PO, Kedatangan, dan Pengeluaran manual) yang sudah diupload ke Firebase akan dikunci sehingga aman dari edit, hapus, reset, sync, maupun upload restore ulang.`;
+                btn.className = 'px-4 py-2 text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition font-medium flex-1';
+                btn.textContent = 'Ya, Kunci Data';
+            }
+            document.getElementById('lock-confirm-modal').classList.remove('hidden');
+        }
+        function closeLockConfirmModal() {
+            document.getElementById('lock-confirm-modal').classList.add('hidden');
+        }
+        async function executeToggleLockRestore() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            if (!auth.currentUser || !txCollection) return showToast("Menunggu koneksi cloud...", "error");
+            const unlockMode = hasLockedData();
+            const targets = unlockMode
+                ? transactions.filter(t => t.isLocked === true)
+                : transactions.filter(t => isManualOrRestoreTx(t) && !t.isLocked);
+            if (targets.length === 0) { closeLockConfirmModal(); return; }
+            try {
+                let commitPromises = [];
+                let batch = writeBatch(db);
+                let opCount = 0;
+                const now = Date.now();
+                for (const trx of targets) {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', trx.id);
+                    if (unlockMode) {
+                        batch.update(ref, { isLocked: false, unlockedAt: now });
+                    } else {
+                        batch.update(ref, { isLocked: true, source: trx.source || 'restore', lockedAt: now });
+                    }
+                    opCount++;
+                    if (opCount >= 450) {
+                        commitPromises.push(batch.commit());
+                        batch = writeBatch(db);
+                        opCount = 0;
+                    }
+                }
+                if (opCount > 0) commitPromises.push(batch.commit());
+                await Promise.all(commitPromises);
+                showToast(unlockMode ? `${targets.length} data berhasil dibuka kuncinya.` : `${targets.length} data restore berhasil dikunci di Firebase!`, "success");
+            } catch (err) {
+                console.error("Gagal mengubah status kunci:", err);
+                showToast("Gagal memperbarui status kunci di Firebase.", "error");
+            } finally {
+                closeLockConfirmModal();
+            }
+        }
+
         function updateUI() {
             renderDashboard(); renderPOTable(); renderInboundTable(); renderOutboundTable();
             try { updateInboundPODropdown(); } catch(e) {}
+            try { updateRestoreLockUI(); } catch(e) {}
             const paretoContainer = document.getElementById('pareto-chart-container');
             if(paretoContainer) { paretoContainer.classList.remove('hidden'); renderActiveChart(); }
         }
 
-        function confirmDelete(id) { deletingTxId = id; document.getElementById('confirm-modal').classList.remove('hidden'); }
+        function confirmDelete(id) {
+            const trx = transactions.find(t => t.id === id);
+            if (trx && trx.isLocked) return showToast("Data restore terkunci dan tidak dapat dihapus.", "error");
+            deletingTxId = id;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
         function closeConfirmModal() { deletingTxId = null; document.getElementById('confirm-modal').classList.add('hidden'); }
         async function executeDelete() {
             if (!deletingTxId || !txCollection || !auth.currentUser) return;
             try {
                 const trxToDelete = transactions.find(t => t.id === deletingTxId);
+                if (trxToDelete && trxToDelete.isLocked) {
+                    showToast("Data restore terkunci dan tidak dapat dihapus.", "error");
+                    return;
+                }
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', deletingTxId));
                 showToast("Data berhasil dihapus", "success");
             } catch (err) { console.error(err); showToast("Gagal menghapus data", "error"); } 
@@ -1193,6 +1304,7 @@
             try {
                 const trx = transactions.find(t => t.id === id);
                 if (!trx) return showToast("Data tidak ditemukan!", "error");
+                if (trx.isLocked) return showToast("Data restore terkunci dan tidak dapat diedit.", "error");
                 const setVal = (eid, value) => { const el = document.getElementById(eid); if (el) el.value = value; }
                 setVal('edit-id', trx.id); setVal('edit-type', trx.type); setVal('edit-date', trx.date || ''); setVal('edit-lokasi', trx.lokasi || '');
                 
@@ -1225,6 +1337,8 @@
             if (!auth.currentUser) return showToast("Tidak dapat menyimpan, belum terautentikasi.", "error");
             try {
                 const id = document.getElementById('edit-id').value, type = document.getElementById('edit-type').value;
+                const existingTrx = transactions.find(t => t.id === id);
+                if (existingTrx && existingTrx.isLocked) return showToast("Data restore terkunci dan tidak dapat diubah.", "error");
                 const getVal = (eid) => { const el = document.getElementById(eid); return el ? el.value : ''; }
                 const updateData = { date: getVal('edit-date'), lokasi: getVal('edit-lokasi') };
 
@@ -1244,7 +1358,7 @@
                     if (originalTrx) {
                         const oldPoNumber = originalTrx.poNumber, newPoNumber = getVal('edit-po').toUpperCase().trim();
                         if (oldPoNumber !== newPoNumber || originalTrx.poQty !== updateData.poQty || originalTrx.supplier !== updateData.supplier) {
-                            const linkedInbounds = transactions.filter(t => t.type === 'IN' && t.po === oldPoNumber);
+                            const linkedInbounds = transactions.filter(t => t.type === 'IN' && t.po === oldPoNumber && !t.isLocked);
                             for (const inb of linkedInbounds) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', inb.id), { po: newPoNumber, poQty: updateData.poQty, supplier: updateData.supplier });
                         }
                     }
@@ -1256,7 +1370,6 @@
 
         async function handlePOSubmit(e) {
             e.preventDefault();
-            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'purchasing')) return showToast("Akses ditolak.", "error");
             if (!auth.currentUser) return showToast("Menunggu koneksi cloud...", "error");
             
             const date = document.getElementById('po-date').value, lokasi = document.getElementById('po-lokasi').value, supplier = document.getElementById('po-supplier').value, poNumber = document.getElementById('po-number').value.toUpperCase().trim(), poQty = parseFloat(document.getElementById('po-qty').value);
@@ -1275,7 +1388,7 @@
                 const poData = transactions.find(t => t.type === 'PO' && t.poNumber === selectedPO);
                 if (poData) {
                     supplierInput.value = poData.supplier; supplierInput.readOnly = true; supplierInput.classList.add('bg-slate-100', 'text-slate-600');
-                    if(currentUser && currentUser.role === 'admin') document.getElementById('in-lokasi').value = poData.lokasi;
+                    document.getElementById('in-lokasi').value = poData.lokasi;
                     qtyContainer.classList.remove('hidden'); qtyInput.value = poData.poQty;
                 }
             } else {
@@ -1302,7 +1415,6 @@
 
         async function handleInboundSubmit(e) {
             e.preventDefault();
-            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'gudang')) return showToast("Akses ditolak.", "error");
             if (!auth.currentUser) return showToast("Menunggu koneksi cloud...", "error");
             
             const selectedPO = document.getElementById('in-po').value, poData = transactions.find(t => t.type === 'PO' && t.poNumber === selectedPO);
@@ -1311,7 +1423,7 @@
             try {
                 await addDoc(txCollection, { type: 'IN', lokasi: document.getElementById('in-lokasi').value, date: document.getElementById('in-date').value, supplier: document.getElementById('in-supplier').value, po: selectedPO || '', poQty, qty, notes: document.getElementById('in-notes').value, timestamp: Date.now() });
                 document.getElementById('in-po').value = '';
-                if(currentUser && currentUser.role === 'admin') document.getElementById('in-lokasi').value = '';
+                document.getElementById('in-lokasi').value = '';
                 document.getElementById('in-supplier').value = ''; document.getElementById('in-supplier').readOnly = false; document.getElementById('in-supplier').classList.remove('bg-slate-100', 'text-slate-600');
                 document.getElementById('in-po-qty-container').classList.add('hidden'); document.getElementById('in-po-qty').value = ''; document.getElementById('in-qty').value = ''; document.getElementById('in-notes').value = ''; document.getElementById('in-outstanding-info').classList.add('hidden');
                 showToast(`Berhasil menerima ${qty} Liter solar.`, 'success');
@@ -1320,7 +1432,6 @@
 
         async function handleOutboundSubmit(e) {
             e.preventDefault();
-            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'gudang')) return showToast("Akses ditolak.", "error");
             if (!auth.currentUser) return showToast("Menunggu koneksi cloud...", "error");
             
             const lokasi = document.getElementById('out-lokasi').value, qty = parseFloat(document.getElementById('out-qty').value);
@@ -1330,7 +1441,7 @@
             const newTx = { type: 'OUT', lokasi, operator: document.getElementById('out-operator').value.toUpperCase(), unit: document.getElementById('out-unit').value, shift: document.getElementById('out-shift').value, date: document.getElementById('out-date').value, qty, fotoUrl: document.getElementById('out-foto').value, notes: document.getElementById('out-notes').value, timestamp: Date.now() };
             try {
                 const docRef = await addDoc(txCollection, newTx);
-                if(currentUser && currentUser.role === 'admin') document.getElementById('out-lokasi').value = '';
+                document.getElementById('out-lokasi').value = '';
                 ['out-operator', 'out-unit', 'out-shift', 'out-qty', 'out-foto', 'out-notes'].forEach(id => document.getElementById(id).value = '');
                 showToast(`Berhasil mengeluarkan ${qty} L.`, 'success');
             } catch (err) { showToast("Gagal", "error"); }
@@ -1469,7 +1580,7 @@
                     operationCount = 0;
                 };
 
-                const outTxs = transactions.filter(t => t.type === 'OUT');
+                const outTxs = transactions.filter(t => t.type === 'OUT' && !t.isLocked);
                 for (const trx of outTxs) {
                     batch.delete(doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', trx.id));
                     operationCount++;
@@ -1611,7 +1722,7 @@
                     const out = p.poQty - p.received, badge = out > 0 ? '<span class="px-3 py-1 rounded-full text-xs bg-orange-100 text-orange-700 font-bold">Open</span>' : (out === 0 ? '<span class="px-3 py-1 rounded-full text-xs bg-emerald-100 text-emerald-700 font-bold">Closed</span>' : '<span class="px-3 py-1 rounded-full text-xs bg-red-100 text-red-700 font-bold">Over</span>');
                     const txt = out > 0 ? `<span class="text-orange-600 font-bold">${out} Liter</span>` : (out === 0 ? `<span class="text-emerald-600 font-bold">0</span>` : `<span class="text-red-600 font-bold">Lebih ${Math.abs(out)}</span>`);
                     const oTx = transactions.find(t => t.type === 'PO' && t.poNumber === p.po), pId = oTx ? oTx.id : '';
-                    let act = ''; if (currentUser && currentUser.role === 'admin') { act = pId ? `<td class="p-4 text-center"><button onclick="openEditModal('${pId}')" class="text-blue-500 hover:bg-blue-100 p-2 rounded-lg transition mr-1"><i class="fas fa-edit"></i></button><button onclick="confirmDelete('${pId}')" class="text-red-500 hover:bg-red-100 p-2 rounded-lg transition"><i class="fas fa-trash-alt"></i></button></td>` : `<td class="p-4 text-center text-xs text-slate-400 italic">Data Inbound<br>(Tanpa PO)</td>`; }
+                    let act = ''; if (currentUser && currentUser.role === 'admin') { act = pId ? renderAdminActionCell(pId, oTx) : `<td class="p-4 text-center text-xs text-slate-400 italic">Data Inbound<br>(Tanpa PO)</td>`; }
                     tb.insertAdjacentHTML('beforeend', `<tr class="hover:bg-slate-50 transition-colors"><td class="p-4 text-slate-600">${formatDate(p.datePO || p.lastDateInbound)}</td><td class="p-4 font-medium text-slate-800 font-mono">${p.po}</td><td class="p-4 text-slate-600">${p.supplier}</td><td class="p-4"><span class="bg-slate-100 text-slate-800 px-2 py-1 rounded text-xs font-bold">${p.lokasi || '-'}</span></td><td class="p-4 text-center font-semibold bg-slate-50">${p.poQty}</td><td class="p-4 text-center text-blue-600 font-bold bg-blue-50/30">${p.received}</td><td class="p-4 text-center">${txt}</td><td class="p-4 text-center">${badge}</td>${act}</tr>`);
                 });
                 updatePaginationUI('po');
@@ -1639,7 +1750,7 @@
                 const start = (currentDashInboundPage - 1) * ITEMS_PER_PAGE_DASH;
                 allFilteredDashInbounds.slice(start, start + ITEMS_PER_PAGE_DASH).forEach(trx => {
                     const po = trx.po ? `<br><span class="text-xs text-indigo-600 font-bold border border-indigo-200 bg-indigo-50 px-1 rounded inline-block mt-1">PO: ${trx.po}</span>` : '';
-                    const act = (currentUser && currentUser.role === 'admin') ? `<td class="p-4 text-center"><button onclick="openEditModal('${trx.id}')" class="text-blue-500 hover:bg-blue-100 p-2 rounded-lg transition mr-1"><i class="fas fa-edit"></i></button><button onclick="confirmDelete('${trx.id}')" class="text-red-500 hover:bg-red-100 p-2 rounded-lg transition"><i class="fas fa-trash-alt"></i></button></td>` : '';
+                    const act = renderAdminActionCell(trx.id, trx);
                     tb.insertAdjacentHTML('beforeend', `<tr class="hover:bg-slate-50 transition-colors"><td class="p-4 text-slate-600">${formatDate(trx.date)}</td><td class="p-4"><span class="bg-slate-100 text-slate-800 px-2 py-1 rounded text-xs font-bold">${trx.lokasi || '-'}</span></td><td class="p-4 text-slate-800">${trx.supplier || '-'}${po}</td><td class="p-4 text-right font-bold text-blue-600">+${trx.qty} L</td><td class="p-4 text-slate-500 truncate max-w-[150px]" title="${trx.notes}">${trx.notes || '-'}</td>${act}</tr>`);
                 });
                 updatePaginationUI('dash-inbound');
@@ -1699,7 +1810,7 @@
                 const start = (currentOutboundPage - 1) * ITEMS_PER_PAGE_DASH;
                 allFilteredOutbounds.slice(start, start + ITEMS_PER_PAGE_DASH).forEach(trx => {
                     const foto = trx.fotoUrl && trx.fotoUrl.startsWith('http') ? `<a href="${trx.fotoUrl}" target="_blank" class="text-blue-500 hover:text-blue-700 bg-blue-50 px-2 py-1 rounded transition"><i class="fas fa-image"></i> Cek</a>` : `<span class="text-slate-400 italic text-xs">Kosong</span>`;
-                    const act = (currentUser && currentUser.role === 'admin') ? `<td class="p-4 text-center"><button onclick="openEditModal('${trx.id}')" class="text-blue-500 hover:bg-blue-100 p-2 rounded-lg transition mr-1"><i class="fas fa-edit"></i></button><button onclick="confirmDelete('${trx.id}')" class="text-red-500 hover:bg-red-100 p-2 rounded-lg transition"><i class="fas fa-trash-alt"></i></button></td>` : '';
+                    const act = renderAdminActionCell(trx.id, trx);
                     tb.insertAdjacentHTML('beforeend', `<tr class="hover:bg-slate-50 transition-colors"><td class="p-4 text-slate-600">${formatDate(trx.date)}</td><td class="p-4"><span class="bg-slate-100 text-slate-800 px-2 py-1 rounded text-xs font-bold">${trx.lokasi || '-'}</span></td><td class="p-4 font-medium text-slate-800 uppercase">${trx.operator || '-'}</td><td class="p-4"><span class="bg-gray-200 px-2 py-1 rounded text-xs font-mono">${trx.unit || '-'}</span></td><td class="p-4"><span class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold">${trx.shift || '-'}</span></td><td class="p-4 text-right font-bold text-red-600">-${trx.qty} L</td><td class="p-4 text-center">${foto}</td><td class="p-4 text-slate-500 truncate max-w-[200px]" title="${trx.notes}">${trx.notes || '-'}</td>${act}</tr>`);
                 });
                 updatePaginationUI('outbound');
@@ -1737,7 +1848,7 @@
                 empty.classList.add('hidden');
                 inbs.forEach(trx => {
                     const po = trx.po ? `<br><span class="text-xs text-indigo-600 font-bold border border-indigo-200 bg-indigo-50 px-1 rounded inline-block mt-1">PO: ${trx.po}</span>` : '';
-                    const act = (currentUser && currentUser.role === 'admin') ? `<td class="p-4 text-center"><button onclick="openEditModal('${trx.id}')" class="text-blue-500 hover:bg-blue-100 p-2 rounded-lg transition mr-1"><i class="fas fa-edit"></i></button><button onclick="confirmDelete('${trx.id}')" class="text-red-500 hover:bg-red-100 p-2 rounded-lg transition"><i class="fas fa-trash-alt"></i></button></td>` : '';
+                    const act = renderAdminActionCell(trx.id, trx);
                     tb.insertAdjacentHTML('beforeend', `<tr class="hover:bg-slate-50"><td class="p-4">${formatDate(trx.date)}</td><td class="p-4"><span class="bg-slate-100 text-slate-800 px-2 py-1 rounded text-xs font-bold">${trx.lokasi || '-'}</span></td><td class="p-4">${trx.supplier}${po}</td><td class="p-4 text-right font-bold text-blue-600">+${trx.qty} L</td><td class="p-4 text-slate-500 truncate max-w-[150px]" title="${trx.notes}">${trx.notes || '-'}</td>${act}</tr>`);
                 });
             }
@@ -1759,7 +1870,7 @@
                 empty.classList.add('hidden');
                 outs.forEach(trx => {
                     const foto = trx.fotoUrl && trx.fotoUrl.startsWith('http') ? `<a href="${trx.fotoUrl}" target="_blank" class="text-blue-500 hover:bg-blue-50 px-2 py-1 rounded transition"><i class="fas fa-image"></i> Cek</a>` : `<span class="text-slate-400 italic text-xs">Kosong</span>`;
-                    const act = (currentUser && currentUser.role === 'admin') ? `<td class="p-4 text-center"><button onclick="openEditModal('${trx.id}')" class="text-blue-500 hover:bg-blue-100 p-2 rounded-lg transition mr-1"><i class="fas fa-edit"></i></button><button onclick="confirmDelete('${trx.id}')" class="text-red-500 hover:bg-red-100 p-2 rounded-lg transition"><i class="fas fa-trash-alt"></i></button></td>` : '';
+                    const act = renderAdminActionCell(trx.id, trx);
                     tb.insertAdjacentHTML('beforeend', `<tr class="hover:bg-slate-50"><td class="p-4">${formatDate(trx.date)}</td><td class="p-4"><span class="bg-slate-100 text-slate-800 px-2 py-1 rounded text-xs font-bold">${trx.lokasi || '-'}</span></td><td class="p-4 font-medium text-slate-800 uppercase">${trx.operator || '-'}</td><td class="p-4"><span class="bg-gray-200 px-2 py-1 rounded text-xs font-mono">${trx.unit || '-'}</span></td><td class="p-4"><span class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold">${trx.shift || '-'}</span></td><td class="p-4 text-right font-bold text-red-600">-${trx.qty} L</td><td class="p-4 text-center">${foto}</td><td class="p-4 text-slate-500 truncate max-w-[200px]" title="${trx.notes}">${trx.notes || '-'}</td>${act}</tr>`);
                 });
             }
@@ -1780,7 +1891,7 @@
             if (pos.length === 0) emptyMsg.classList.remove('hidden'); else {
                 emptyMsg.classList.add('hidden');
                 pos.forEach(trx => {
-                    const actionHtml = (currentUser && currentUser.role === 'admin') ? `<td class="p-4 text-center"><button onclick="openEditModal('${trx.id}')" class="text-blue-500 hover:bg-blue-100 p-2 rounded-lg transition mr-1"><i class="fas fa-edit"></i></button><button onclick="confirmDelete('${trx.id}')" class="text-red-500 hover:bg-red-100 p-2 rounded-lg transition"><i class="fas fa-trash-alt"></i></button></td>` : '';
+                    const actionHtml = renderAdminActionCell(trx.id, trx);
                     tbody.insertAdjacentHTML('beforeend', `<tr class="hover:bg-slate-50"><td class="p-4">${formatDate(trx.date)}</td><td class="p-4"><span class="bg-slate-100 text-slate-800 px-2 py-1 rounded text-xs font-bold">${trx.lokasi || '-'}</span></td><td class="p-4 font-mono font-medium text-indigo-700">${trx.poNumber}</td><td class="p-4">${trx.supplier}</td><td class="p-4 text-center font-bold text-slate-800">${trx.poQty}</td>${actionHtml}</tr>`);
                 });
             }
@@ -1830,19 +1941,28 @@
         }
 
         function restoreData(e) {
-            const file = e.target.files[0]; if (!file || !txCollection) return showToast("Gagal", "error");
+            if (!currentUser || currentUser.role !== 'admin') { e.target.value = ''; return showToast("Akses ditolak.", "error"); }
+            if (hasLockedData()) { e.target.value = ''; return showToast("Data restore sudah terkunci!", "error"); }
+            const file = e.target.files[0]; if (!file || !txCollection || !auth.currentUser) { e.target.value = ''; return showToast("Gagal", "error"); }
             const reader = new FileReader();
             reader.onload = async (ev) => {
                 try {
                     const data = JSON.parse(ev.target.result); if (!Array.isArray(data)) throw new Error();
-                    showToast("Restore berjalan...", "success"); let count = 0;
+                    showToast("Restore berjalan...", "success"); let count = 0; let skipped = 0;
+                    const now = Date.now();
                     for (const item of data) {
-                        if (!transactions.find(t => t.id === item.id)) {
-                            const { id, ...save } = item; await setDoc(doc(txCollection, item.id || Date.now().toString()), save); count++;
+                        const targetId = (item.id || `${now}_${count}`).toString();
+                        if (!transactions.find(t => t.id === targetId)) {
+                            const { id, ...save } = item;
+                            await setDoc(doc(txCollection, targetId), { ...save, isLocked: true, source: 'restore', lockedAt: now });
+                            count++;
+                        } else {
+                            skipped++;
                         }
                     }
-                    showToast(`Selesai. ${count} data baru.`, "success"); e.target.value = '';
-                } catch (err) { showToast("Gagal memproses file.", "error"); }
+                    showToast(`Selesai. ${count} data baru diupload & dikunci${skipped > 0 ? ` (${skipped} dilewati karena sudah ada)` : ''}.`, "success");
+                } catch (err) { console.error(err); showToast("Gagal memproses file.", "error"); }
+                finally { e.target.value = ''; }
             }; reader.readAsText(file);
         }
 
@@ -1857,9 +1977,17 @@
         function closeResetConfirmModal() { document.getElementById('reset-confirm-modal').classList.add('hidden'); }
         async function executeResetAll() {
             if (!txCollection || !auth.currentUser) return;
-            if (transactions.length === 0) { closeResetConfirmModal(); return showToast("Data kosong.", "success"); }
+            const deletable = transactions.filter(trx => !trx.isLocked);
+            const lockedCount = transactions.length - deletable.length;
+            if (deletable.length === 0) {
+                closeResetConfirmModal();
+                return showToast(lockedCount > 0 ? `Tidak ada yang dihapus. ${lockedCount} data terkunci tetap aman.` : "Data kosong.", lockedCount > 0 ? "error" : "success");
+            }
             showToast("Menghapus...", "success");
-            try { await Promise.all(transactions.map(trx => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', trx.id)))); showToast("Di-reset.", "success"); } 
+            try {
+                await Promise.all(deletable.map(trx => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', trx.id))));
+                showToast(lockedCount > 0 ? `${deletable.length} data di-reset. ${lockedCount} data terkunci tetap aman.` : "Di-reset.", "success");
+            }
             catch (err) { showToast("Gagal reset.", "error"); } finally { closeResetConfirmModal(); }
         }
 
@@ -1896,6 +2024,10 @@
         window.applyDashOutboundFilter = applyDashOutboundFilter;
         window.renderInboundTable = renderInboundTable;
         window.renderOutboundTable = renderOutboundTable;
+        window.handleRestoreButtonClick = handleRestoreButtonClick;
+        window.confirmToggleLockRestore = confirmToggleLockRestore;
+        window.closeLockConfirmModal = closeLockConfirmModal;
+        window.executeToggleLockRestore = executeToggleLockRestore;
 
     </script>
 </body>
