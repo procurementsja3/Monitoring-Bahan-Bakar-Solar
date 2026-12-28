@@ -227,7 +227,17 @@
                         </div>
                         <div class="flex-1">
                             <label class="block text-sm font-medium text-slate-700 mb-1">Qty PO</label>
-                            <input type="number" id="edit-po-qty" min="0" step="any" class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <input type="number" id="edit-po-qty" min="0" step="any" oninput="calculateEditPOTotal()" class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-amber-500 outline-none num-tabular">
+                        </div>
+                    </div>
+                    <div id="edit-po-price-container" class="flex gap-4 hidden">
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Harga per Liter (Rp)</label>
+                            <input type="number" id="edit-po-price" min="0" step="any" oninput="calculateEditPOTotal()" placeholder="0" class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-amber-500 outline-none num-tabular">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Harga Total (Rp)</label>
+                            <input type="text" id="edit-po-total" readonly value="Rp 0" class="w-full border border-slate-200 bg-slate-50 rounded-lg p-2.5 font-semibold text-teal-800 num-tabular outline-none">
                         </div>
                     </div>
                 </div>
@@ -332,6 +342,43 @@
         </div>
     </div>
 
+    <!-- Archive Year Modal (Admin Only) -->
+    <div id="archive-modal" class="fixed inset-0 bg-[#0D1218]/65 hidden z-[118] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden fade-in border border-[#E6E3DC]">
+            <div class="px-6 py-4 bg-[#121921] text-white flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center"><i class="fas fa-box-archive text-sm"></i></span>
+                    <div>
+                        <h3 class="font-display font-bold text-base leading-tight">Arsip Tahunan</h3>
+                        <p class="text-[11px] text-slate-300/80">Tutup buku tahunan tanpa menghapus riwayat data</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeArchiveModal()" class="text-slate-400 hover:text-white transition p-1"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                <div>
+                    <label for="archive-target-year" class="block text-xs font-semibold text-[#54606A] mb-1.5">Pilih Tahun yang Akan Diarsipkan</label>
+                    <div class="relative">
+                        <select id="archive-target-year" onchange="renderArchivePreview()" class="select-clean w-full field-input rounded-xl pl-3.5 pr-9 py-2.5 text-sm font-semibold cursor-pointer"></select>
+                        <i class="fas fa-chevron-down text-[11px] text-[#616973] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                    <div id="archive-preview-box" class="mt-3 p-4 rounded-xl bg-[#F5F4EF] border border-[#E6E3DC] text-xs space-y-2 text-[#141A21]"></div>
+                    <p class="text-[11px] text-[#616973] mt-2 leading-relaxed">
+                        Data yang diarsipkan akan <b>dikunci &amp; disimpan aman</b> (tidak dihapus), dan saldo akhirnya otomatis diteruskan menjadi <b>Saldo Awal</b> pada mode Aktif tahun berikutnya.
+                    </p>
+                    <button type="button" id="btn-confirm-archive" onclick="executeArchiveYear()" class="w-full mt-3 bg-[#121921] hover:bg-amber-600 text-white font-semibold text-sm py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+                        <i class="fas fa-box-archive text-xs"></i> Arsipkan Tahun Terpilih
+                    </button>
+                </div>
+
+                <div class="pt-4 border-t border-[#E6E3DC]">
+                    <h4 class="font-display font-bold text-sm text-[#141A21] mb-2.5">Arsip Tersimpan</h4>
+                    <div id="archived-years-list" class="space-y-2 text-xs text-[#616973]"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Info/Error Modal for Google Sheets Sync Guidance -->
     <div id="info-modal" class="fixed inset-0 bg-[#0D1218]/65 hidden z-[120] flex items-center justify-center p-4 backdrop-blur-sm">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 fade-in border border-[#E6E3DC]">
@@ -387,7 +434,7 @@
                 <button onclick="navigate('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors text-sm nav-item-active whitespace-nowrap">
                     <i class="fas fa-chart-pie w-4 text-center"></i> Dashboard
                 </button>
-                <button onclick="navigate('po')" id="nav-po" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors text-sm nav-item-idle whitespace-nowrap">
+                <button onclick="navigate('po')" id="nav-po" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors text-sm nav-item-idle whitespace-nowrap hidden">
                     <i class="fas fa-file-invoice w-4 text-center"></i> Input PO Proc.
                 </button>
                 <button onclick="navigate('inbound')" id="nav-inbound" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors text-sm nav-item-idle whitespace-nowrap">
@@ -417,7 +464,7 @@
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                     <button onclick="navigate('dashboard')" class="p-2 text-amber-400" aria-label="Dashboard"><i class="fas fa-chart-pie"></i></button>
-                    <button onclick="navigate('po')" class="p-2 text-slate-300" aria-label="Input PO"><i class="fas fa-file-invoice"></i></button>
+                    <button onclick="navigate('po')" id="mobile-nav-po" class="p-2 text-slate-300 hidden" aria-label="Input PO"><i class="fas fa-file-invoice"></i></button>
                     <button onclick="navigate('inbound')" class="p-2 text-teal-400" aria-label="Kedatangan"><i class="fas fa-truck"></i></button>
                     <button onclick="navigate('outbound')" class="p-2 text-rose-400" aria-label="Pengeluaran"><i class="fas fa-gas-pump"></i></button>
                     <button onclick="toggleLoginModal()" id="mobile-login-btn" class="p-2 ml-1 border-l border-white/15 pl-2.5 text-slate-300" aria-label="Login Admin"><i class="fas fa-lock"></i></button>
@@ -446,27 +493,53 @@
                                     <span id="hero-initial-balance">Saldo awal 0 L</span>
                                 </div>
                             </div>
-                            <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
-                                <label for="dashboard-filter-lokasi" class="text-[11px] font-medium text-amber-100/80 sm:text-left sm:w-60">Filter Lokasi</label>
-                                <div class="relative w-full sm:w-60">
-                                    <i class="fas fa-location-dot text-amber-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                                    <select id="dashboard-filter-lokasi" onchange="updateUI()" class="select-clean w-full border border-white/25 hover:border-amber-300/60 text-white font-semibold text-sm rounded-xl pl-9 pr-10 py-2.5 focus:ring-2 focus:ring-amber-400/40 focus:border-amber-300 outline-none transition bg-[#121921]/75 backdrop-blur-md cursor-pointer">
-                                        <option value="ALL" class="bg-[#121921] text-white" selected>Semua Lokasi</option>
-                                        <option value="SJA SEPANJANG" class="bg-[#121921] text-white">SJA SEPANJANG</option>
-                                        <option value="SJA SEMARANG" class="bg-[#121921] text-white">SJA SEMARANG</option>
-                                        <option value="SJA SUKODONO" class="bg-[#121921] text-white">SJA SUKODONO</option>
-                                        <option value="SJA KARAWANG" class="bg-[#121921] text-white">SJA KARAWANG</option>
-                                    </select>
-                                    <i class="fas fa-chevron-down text-slate-300 text-[11px] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5 shrink-0">
+                                <div class="flex flex-col gap-1.5">
+                                    <label for="archive-year-filter" class="text-[11px] font-medium text-amber-100/80">Periode / Arsip</label>
+                                    <div class="relative w-full sm:w-44">
+                                        <i class="fas fa-box-archive text-amber-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                        <select id="archive-year-filter" onchange="changeArchiveFilter(this.value)" class="select-clean w-full border border-white/25 hover:border-amber-300/60 text-white font-semibold text-sm rounded-xl pl-9 pr-9 py-2.5 focus:ring-2 focus:ring-amber-400/40 focus:border-amber-300 outline-none transition bg-[#121921]/75 backdrop-blur-md cursor-pointer">
+                                            <option value="ACTIVE" class="bg-[#121921] text-white" selected>Data Aktif</option>
+                                        </select>
+                                        <i class="fas fa-chevron-down text-slate-300 text-[11px] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col gap-1.5">
+                                    <label for="dashboard-filter-lokasi" class="text-[11px] font-medium text-amber-100/80">Filter Lokasi</label>
+                                    <div class="relative w-full sm:w-52">
+                                        <i class="fas fa-location-dot text-amber-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                        <select id="dashboard-filter-lokasi" onchange="updateUI()" class="select-clean w-full border border-white/25 hover:border-amber-300/60 text-white font-semibold text-sm rounded-xl pl-9 pr-9 py-2.5 focus:ring-2 focus:ring-amber-400/40 focus:border-amber-300 outline-none transition bg-[#121921]/75 backdrop-blur-md cursor-pointer">
+                                            <option value="ALL" class="bg-[#121921] text-white" selected>Semua Lokasi</option>
+                                            <option value="SJA SEPANJANG" class="bg-[#121921] text-white">SJA SEPANJANG</option>
+                                            <option value="SJA SEMARANG" class="bg-[#121921] text-white">SJA SEMARANG</option>
+                                            <option value="SJA SUKODONO" class="bg-[#121921] text-white">SJA SUKODONO</option>
+                                            <option value="SJA KARAWANG" class="bg-[#121921] text-white">SJA KARAWANG</option>
+                                        </select>
+                                        <i class="fas fa-chevron-down text-slate-300 text-[11px] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </section>
 
+                    <!-- Active Archive Mode Banner -->
+                    <div id="archive-mode-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                        <div class="flex items-center gap-2.5 text-sm text-amber-950">
+                            <i class="fas fa-box-archive text-amber-600"></i>
+                            <span id="archive-mode-banner-text" class="font-medium">Menampilkan arsip tahun 2026 (hanya-baca).</span>
+                        </div>
+                        <button type="button" onclick="changeArchiveFilter('ACTIVE')" class="text-xs font-semibold bg-[#121921] hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-lg transition whitespace-nowrap self-start sm:self-auto">
+                            Kembali ke Data Aktif
+                        </button>
+                    </div>
+
                     <!-- Admin Controls Bar (only shown when logged in as admin to avoid empty vertical gap) -->
                     <div id="admin-toolbar-wrap" class="hidden flex flex-wrap items-center justify-between gap-3 px-1">
                         <p class="text-xs font-medium text-[#616973]"><i class="fas fa-shield-halved text-amber-600 mr-1.5"></i>Panel Kontrol Admin</p>
                         <div class="flex flex-wrap items-center justify-end gap-2">
+                            <button onclick="openArchiveModal()" id="btn-archive-year" class="bg-[#1E2A36] hover:bg-[#121921] text-amber-200 px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 hidden admin-only-btn whitespace-nowrap">
+                                <i class="fas fa-box-archive"></i> Arsipkan Tahun
+                            </button>
                             <button onclick="confirmResetAll()" id="btn-reset-data" class="bg-red-700 hover:bg-red-800 text-white px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 hidden admin-only-btn whitespace-nowrap">
                                 <i class="fas fa-trash-alt"></i> Reset Data
                             </button>
@@ -593,6 +666,99 @@
                         </div>
                     </div>
 
+                    <!-- PARETO PENGELUARAN (FILTER MINGGUAN / BULANAN / TAHUNAN) -->
+                    <div id="pareto-expense-card" class="surface-card overflow-hidden p-6 block">
+                        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-5 pb-4 border-b border-[#EAE7E0] gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-9 h-9 rounded-xl bg-red-500/10 text-red-700 flex items-center justify-center shrink-0 border border-red-600/15"><i class="fas fa-chart-column text-sm"></i></span>
+                                <div class="min-w-0">
+                                    <h3 class="font-display font-bold text-lg text-[#141A21] leading-tight truncate">Pareto Pengeluaran Solar</h3>
+                                    <p id="pareto-expense-subtitle" class="text-xs text-[#616973] mt-0.5">Urutan konsumsi solar tertinggi per bulan beserta persentase kumulatif</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto">
+                                <label for="pareto-expense-period" class="text-xs font-medium text-[#616973] whitespace-nowrap">Periode:</label>
+                                <div class="relative">
+                                    <select id="pareto-expense-period" onchange="renderParetoExpenseChart()" class="select-clean text-xs border border-[#DAD6CE] rounded-xl pl-3.5 pr-9 py-2 outline-none text-[#141A21] font-semibold bg-[#FCFBF8] cursor-pointer hover:border-amber-500/60 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 transition min-w-[120px]">
+                                        <option value="weekly">Mingguan</option>
+                                        <option value="monthly" selected>Bulanan</option>
+                                        <option value="yearly">Tahunan</option>
+                                    </select>
+                                    <i class="fas fa-chevron-down text-[10px] text-[#616973] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                                <div class="relative">
+                                    <select id="pareto-expense-sort" onchange="renderParetoExpenseChart()" aria-label="Urutan grafik" class="select-clean text-xs border border-[#DAD6CE] rounded-xl pl-3.5 pr-9 py-2 outline-none text-[#141A21] font-semibold bg-[#FCFBF8] cursor-pointer hover:border-amber-500/60 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 transition min-w-[148px]">
+                                        <option value="pareto" selected>Tertinggi (Pareto)</option>
+                                        <option value="chronological">Urut Periode</option>
+                                    </select>
+                                    <i class="fas fa-chevron-down text-[10px] text-[#616973] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                                <button type="button" onclick="renderParetoExpenseChart()" class="text-xs font-semibold bg-[#F2F0EA] hover:bg-[#E6E3DC] text-[#141A21] px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                                    <i class="fas fa-sync-alt text-[11px]"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5 pb-4 border-b border-[#F1EFEA]">
+                            <div>
+                                <div class="text-[11px] font-medium text-[#616973]">Total Pengeluaran Periode</div>
+                                <div id="pareto-expense-total" class="font-display font-bold text-lg text-[#141A21] num-tabular mt-0.5">0 L</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-medium text-[#616973]">Periode Tertinggi</div>
+                                <div id="pareto-expense-top-label" class="font-display font-bold text-lg text-red-700 truncate mt-0.5">-</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-medium text-[#616973]">Kontribusi Tertinggi</div>
+                                <div id="pareto-expense-top-share" class="font-display font-bold text-lg text-teal-700 num-tabular mt-0.5">0%</div>
+                            </div>
+                        </div>
+
+                        <div id="pareto-expense-canvas-wrap" class="w-full overflow-x-auto pb-1">
+                            <div id="pareto-expense-canvas-inner" class="relative w-full h-80">
+                                <canvas id="paretoExpenseChart"></canvas>
+                            </div>
+                        </div>
+                        <div id="empty-pareto-expense-msg" class="p-10 text-center text-[#616973] text-sm hidden">
+                            Belum ada data pengeluaran solar pada lokasi ini untuk ditampilkan pada grafik Pareto.
+                        </div>
+
+                        <!-- ADMIN ONLY: Tabel Perhitungan Biaya Bulanan (Rata-rata / Liter) -->
+                        <div id="pareto-expense-cost-section" class="hidden mt-6 pt-5 border-t border-[#EAE7E0]">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3.5">
+                                <div>
+                                    <h4 class="font-display font-bold text-sm text-[#141A21] flex items-center gap-2">
+                                        <i class="fas fa-calculator text-teal-700 text-xs"></i>
+                                        Perhitungan Biaya Pengeluaran Bulanan
+                                    </h4>
+                                    <p id="pareto-cost-meta" class="text-[11px] text-[#616973] mt-0.5">Acuan rata-rata sederhana harga PO per liter</p>
+                                </div>
+                                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 whitespace-nowrap self-start sm:self-auto">
+                                    <i class="fas fa-shield-halved text-[10px]"></i> Khusus Admin
+                                </span>
+                            </div>
+                            <div class="overflow-x-auto rounded-xl border border-[#E6E3DC]">
+                                <table class="w-full text-left border-collapse whitespace-nowrap">
+                                    <thead>
+                                        <tr class="bg-[#F5F6F2] text-[#5C6470] text-[11px] uppercase tracking-wider border-b border-[#E2E5DF]">
+                                            <th class="px-4 py-3 font-semibold">Bulan</th>
+                                            <th class="px-4 py-3 font-semibold text-right">Transaksi</th>
+                                            <th class="px-4 py-3 font-semibold text-right">Total Liter</th>
+                                            <th class="px-4 py-3 font-semibold text-right">Rata-rata / L</th>
+                                            <th class="px-4 py-3 font-semibold text-right">Estimasi Biaya (Rp)</th>
+                                            <th class="px-4 py-3 font-semibold text-right">Porsi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pareto-cost-table-body" class="text-sm divide-y divide-[#ECEEE9] bg-white"></tbody>
+                                    <tfoot id="pareto-cost-table-foot" class="bg-[#FAF9F6] border-t border-[#E2E5DF] text-sm font-bold text-[#141A21]"></tfoot>
+                                </table>
+                            </div>
+                            <div id="empty-pareto-cost-msg" class="p-6 text-center text-[#616973] text-xs hidden">
+                                Belum ada data pengeluaran bulanan untuk dihitung biayanya.
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="surface-card overflow-hidden">
                         <div class="px-6 py-4 flex justify-between items-center border-b border-[#E6E3DC] bg-[#FAF9F6]">
                             <h3 class="font-display font-bold text-base text-[#141A21]">Rincian Saldo per Lokasi</h3>
@@ -644,6 +810,8 @@
                                         <th class="px-5 py-3.5 font-semibold">Supplier</th>
                                         <th class="px-5 py-3.5 font-semibold">Lokasi</th>
                                         <th class="px-5 py-3.5 font-semibold text-right">Qty PO (L)</th>
+                                        <th class="px-5 py-3.5 font-semibold text-right">Harga / L</th>
+                                        <th class="px-5 py-3.5 font-semibold text-right">Harga Total (Rp)</th>
                                         <th class="px-5 py-3.5 font-semibold text-right">Diterima (L)</th>
                                         <th class="px-5 py-3.5 font-semibold text-right">Outstanding</th>
                                         <th class="px-5 py-3.5 font-semibold text-center">Status</th>
@@ -694,8 +862,11 @@
                     </div>
 
                     <div class="surface-card overflow-hidden">
-                        <div class="px-6 py-4 flex justify-between items-center border-b border-[#E2E5DF] bg-[#FAFAF8]">
-                            <h3 class="font-display font-bold text-base text-[#11161C]">Riwayat Pengeluaran Terakhir</h3>
+                        <div class="px-6 py-4 flex flex-wrap justify-between items-center gap-2 border-b border-[#E6E3DC] bg-[#FAF9F6]">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                                <h3 class="font-display font-bold text-base text-[#141A21]">Riwayat Pengeluaran Terakhir</h3>
+                                <span id="dash-autosync-status" class="text-[11px] text-[#616973] num-tabular">Auto Sync aktif</span>
+                            </div>
                             <button onclick="navigate('outbound')" class="text-xs font-semibold text-red-700 hover:text-red-900 hover:underline whitespace-nowrap">Input Pengeluaran</button>
                         </div>
                         <div class="overflow-x-auto">
@@ -762,7 +933,9 @@
                                 </div>
                                 <div><label class="block text-xs font-semibold text-[#5C6470] mb-1.5">Supplier</label><input type="text" id="po-supplier" required class="w-full field-input rounded-xl p-2.5 text-sm"></div>
                                 <div><label class="block text-xs font-semibold text-[#5C6470] mb-1.5">No. PO</label><input type="text" id="po-number" required class="w-full field-input rounded-xl p-2.5 text-sm font-mono uppercase"></div>
-                                <div><label class="block text-xs font-semibold text-[#5C6470] mb-1.5">Qty PO (L)</label><input type="number" id="po-qty" required min="0" step="any" class="w-full field-input rounded-xl p-2.5 text-sm num-tabular"></div>
+                                <div><label class="block text-xs font-semibold text-[#5C6470] mb-1.5">Harga per Liter (Rp)</label><input type="number" id="po-price" required min="0" step="any" oninput="calculatePOTotal()" placeholder="Contoh: 15000" class="w-full field-input rounded-xl p-2.5 text-sm num-tabular"></div>
+                                <div><label class="block text-xs font-semibold text-[#5C6470] mb-1.5">Qty PO (L)</label><input type="number" id="po-qty" required min="0" step="any" oninput="calculatePOTotal()" class="w-full field-input rounded-xl p-2.5 text-sm num-tabular"></div>
+                                <div><label class="block text-xs font-semibold text-[#5C6470] mb-1.5">Harga Total (Rp)</label><input type="text" id="po-total" readonly value="Rp 0" class="w-full border border-[#E6E3DC] bg-[#F5F4EF] rounded-xl p-2.5 text-sm font-semibold text-teal-800 num-tabular outline-none"></div>
                                 <button type="submit" class="w-full bg-[#11161C] hover:bg-amber-600 text-white font-semibold text-sm py-3 rounded-xl flex justify-center items-center gap-2 mt-2 transition-colors"><i class="fas fa-plus text-xs"></i> Simpan PO</button>
                             </form>
                         </div>
@@ -771,10 +944,26 @@
                                 <i class="fas fa-lock text-4xl text-slate-400 mb-3"></i>
                                 <p class="text-sm font-bold text-slate-700 text-center px-4" id="po-table-lock-msg">Login sebagai Purchasing</p>
                             </div>
-                            <div class="px-6 py-4 bg-[#FAFAF8] border-b border-[#E2E5DF]"><h3 class="font-display font-bold text-base text-[#11161C]">Daftar PO</h3></div>
+                            <div class="px-6 py-4 bg-[#FAFAF8] border-b border-[#E2E5DF] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div>
+                                    <h3 class="font-display font-bold text-base text-[#11161C]">Daftar PO</h3>
+                                    <p id="po-avg-meta" class="text-[11px] text-[#616973] mt-0.5">Menghitung dari 0 PO · 0 vendor</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-x-5 gap-y-2 sm:justify-end">
+                                    <div class="sm:text-right">
+                                        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#616973]">Rata-rata Harga / L</div>
+                                        <div id="po-avg-price" class="font-display font-bold text-sm text-[#141A21] num-tabular">Rp 0</div>
+                                    </div>
+                                    <div class="hidden sm:block h-7 w-px bg-[#E2E5DF]"></div>
+                                    <div class="sm:text-right">
+                                        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#616973]">Rata-rata Harga Total</div>
+                                        <div id="po-avg-total" class="font-display font-bold text-sm text-teal-800 num-tabular">Rp 0</div>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="overflow-x-auto flex-1 p-0">
                                 <table class="w-full text-left border-collapse whitespace-nowrap">
-                                    <thead><tr class="bg-[#F5F6F2] text-[#5C6470] text-xs uppercase tracking-wider sticky top-0 z-10 border-b border-[#E2E5DF]"><th class="px-5 py-3.5 font-semibold">Tgl</th><th class="px-5 py-3.5 font-semibold">Lokasi</th><th class="px-5 py-3.5 font-semibold">No. PO</th><th class="px-5 py-3.5 font-semibold">Supplier</th><th class="px-5 py-3.5 font-semibold text-right">Qty (L)</th><th id="th-po-aksi" class="px-5 py-3.5 font-semibold text-center hidden w-24">Aksi</th></tr></thead>
+                                    <thead><tr class="bg-[#F5F6F2] text-[#5C6470] text-xs uppercase tracking-wider sticky top-0 z-10 border-b border-[#E2E5DF]"><th class="px-5 py-3.5 font-semibold">Tgl</th><th class="px-5 py-3.5 font-semibold">Lokasi</th><th class="px-5 py-3.5 font-semibold">No. PO</th><th class="px-5 py-3.5 font-semibold">Supplier</th><th class="px-5 py-3.5 font-semibold text-right">Qty (L)</th><th class="px-5 py-3.5 font-semibold text-right">Harga / L</th><th class="px-5 py-3.5 font-semibold text-right">Harga Total (Rp)</th><th id="th-po-aksi" class="px-5 py-3.5 font-semibold text-center hidden w-24">Aksi</th></tr></thead>
                                     <tbody id="table-po-body" class="text-sm divide-y divide-[#ECEEE9]"></tbody>
                                 </table>
                                 <div id="empty-po-msg" class="p-10 text-center text-[#5C6470] text-sm">Belum ada PO.</div>
@@ -899,11 +1088,21 @@
                                 <p class="text-sm font-bold text-slate-700 text-center px-4" id="out-table-lock-msg">Login sebagai Gudang untuk Melihat Riwayat Pengeluaran</p>
                             </div>
                             
-                            <div class="px-6 py-4 flex justify-between items-center bg-[#FAFAF8] border-b border-[#E2E5DF]">
-                                <h3 class="font-display font-bold text-base text-[#11161C]">Riwayat Pengeluaran</h3>
-                                <button onclick="openSyncModal()" id="btn-sync-sheets" class="text-xs bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-semibold py-2 px-3.5 rounded-xl transition hidden flex items-center gap-2 whitespace-nowrap">
-                                    <i class="fas fa-sync-alt"></i> Sync dari G-Sheet
-                                </button>
+                            <div class="px-6 py-4 flex flex-wrap justify-between items-center gap-3 bg-[#FAF9F6] border-b border-[#E6E3DC]">
+                                <div class="min-w-0">
+                                    <h3 class="font-display font-bold text-base text-[#141A21]">Riwayat Pengeluaran</h3>
+                                    <p id="outbound-autosync-status" class="text-[11px] text-[#616973] mt-0.5 num-tabular">Auto Sync G-Sheet aktif · menunggu data</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                                    <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-[#141A21]" title="Sinkronisasi otomatis Google Sheets setiap 5 menit untuk semua pengguna">
+                                        <input type="checkbox" id="toggle-auto-sync" onchange="toggleAutoSync(this.checked)" class="sr-only peer" checked>
+                                        <span class="relative w-9 h-5 bg-[#D5D1C8] rounded-full transition-colors peer-checked:bg-teal-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:bg-white after:rounded-full after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"></span>
+                                        <span class="whitespace-nowrap">Auto Sync</span>
+                                    </label>
+                                    <button onclick="handleSyncButtonClick()" id="btn-sync-sheets" class="text-xs bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-semibold py-2 px-3.5 rounded-xl transition flex items-center gap-2 whitespace-nowrap">
+                                        <i id="btn-sync-icon" class="fas fa-sync-alt"></i> Sync dari G-Sheet
+                                    </button>
+                                </div>
                             </div>
                             <div class="overflow-x-auto flex-1 p-0">
                                 <table class="w-full text-left border-collapse whitespace-nowrap">
@@ -948,16 +1147,28 @@
             "admin": { role: "admin", location: "ALL", pass: "Admin123", displayName: "Super Admin" }
         };
 
+        let allTransactions = [];
         let transactions = [];
+        let currentArchiveFilter = 'ACTIVE';
         let currentUser = null; 
         let deletingTxId = null;
         let paretoChartInstance = null;
+        let paretoExpenseChartInstance = null;
         
         const GOOGLE_SHEETS_WEBHOOK = "https://script.google.com/macros/s/AKfycbwLVd9uRjtCXFiDAQE3gPz__UnkLBfCF_COIUR3OZC0BGDHRvQthi1boeluPL2Bk8TP/exec"; 
         const SPREADSHEET_ID_FALLBACK = "1ABv940UCNKxRb11hrZ1qzT-TgPt0d0NE6XOSD9tYvC4";
         const SHEET_GID_FALLBACK = "1243882852";
 
-        const INITIAL_BALANCES = { "SJA SUKODONO": 21046.6 };
+        const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+        const AUTO_SYNC_COOLDOWN_MS = 30 * 1000;
+        const AUTO_SYNC_ENABLED_KEY = 'solar_auto_sync_enabled';
+        const AUTO_SYNC_LAST_TS_KEY = 'solar_gsheet_last_autosync_ts';
+        let autoSyncTimer = null;
+        let autoSyncInitialDone = false;
+        let isSheetSyncing = false;
+        let lastSyncTimestamp = 0;
+
+        const INITIAL_BALANCES = { "SJA SUKODONO": 20787.42 };
 
         const ITEMS_PER_PAGE_PO = 10, ITEMS_PER_PAGE_DASH = 10, ITEMS_PER_PAGE_BALANCE = 10;
         let currentBalancePage = 1, allFilteredBalances = [];
@@ -1015,6 +1226,7 @@
             
             updateAuthUI();
 
+            initAutoSyncUI();
             const initAuth = async () => {
                 try {
                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
@@ -1025,9 +1237,12 @@
                     console.log("Firebase Auth Success");
                     txCollection = collection(db, 'artifacts', appId, 'public', 'data', 'solar_transactions');
                     onSnapshot(txCollection, (snapshot) => {
-                        transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        allTransactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        refreshArchiveFilterUI();
+                        refreshActiveTransactionSlice();
                         updateUI();
                         updateCloudStatus('connected');
+                        scheduleInitialAutoSync();
                     }, (error) => {
                         console.error("Firestore error:", error);
                         showToast("Gagal memuat data dari Cloud", "error");
@@ -1049,15 +1264,22 @@
         }
 
         function navigate(viewName) {
+            const isAdm = !!(currentUser && currentUser.role === 'admin');
+            if (viewName === 'po' && !isAdm) {
+                showToast("Menu Input PO Proc. hanya tersedia untuk Admin.", "error");
+                viewName = 'dashboard';
+            }
             ['dashboard', 'po', 'inbound', 'outbound'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.add('hidden');
-                if(document.getElementById(`nav-${v}`)) {
-                    document.getElementById(`nav-${v}`).className = 'w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors text-sm nav-item-idle whitespace-nowrap';
+                const navEl = document.getElementById(`nav-${v}`);
+                if (navEl) {
+                    navEl.className = 'w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors text-sm nav-item-idle whitespace-nowrap' + (v === 'po' && !isAdm ? ' hidden' : '');
                 }
             });
             document.getElementById(`view-${viewName}`).classList.remove('hidden');
-            if(document.getElementById(`nav-${viewName}`)) {
-               document.getElementById(`nav-${viewName}`).className = 'w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors text-sm nav-item-active whitespace-nowrap';
+            const activeNav = document.getElementById(`nav-${viewName}`);
+            if (activeNav) {
+                activeNav.className = 'w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors text-sm nav-item-active whitespace-nowrap' + (viewName === 'po' && !isAdm ? ' hidden' : '');
             }
             updateUI();
         }
@@ -1146,10 +1368,12 @@
 
             applyLocationLock();
 
-            ['th-in-aksi', 'th-out-aksi', 'td-in-aksi-filter', 'td-out-aksi-filter', 'td-dash-out-aksi-filter', 'th-po-aksi', 'btn-reset-data', 'btn-sync-sheets', 'admin-toolbar-wrap'].forEach(id => {
+            ['th-in-aksi', 'th-out-aksi', 'td-in-aksi-filter', 'td-out-aksi-filter', 'td-dash-out-aksi-filter', 'th-po-aksi', 'btn-reset-data', 'admin-toolbar-wrap', 'nav-po', 'mobile-nav-po', 'pareto-expense-cost-section'].forEach(id => {
                 const el = document.getElementById(id);
                 if(el) { isAdm ? el.classList.remove('hidden') : el.classList.add('hidden'); }
             });
+            const syncBtn = document.getElementById('btn-sync-sheets');
+            if (syncBtn) syncBtn.classList.remove('hidden');
             allAdminAksiCols.forEach(col => isAdm ? col.classList.remove('hidden') : col.classList.add('hidden'));
             adminOnlyBtns.forEach(btn => isAdm ? btn.classList.remove('hidden') : btn.classList.add('hidden'));
             const paretoContainer = document.getElementById('pareto-chart-container');
@@ -1335,8 +1559,9 @@
                 if (trx.type === 'PO') return; 
                 const loc = trx.lokasi || 'Tanpa Lokasi';
                 if (!plantData[loc]) plantData[loc] = { in: 0, out: 0, totalAktivitas: 0 };
-                if (trx.type === 'IN') { plantData[loc].in += (trx.qty || 0); plantData[loc].totalAktivitas += (trx.qty || 0); }
-                else if (trx.type === 'OUT') { plantData[loc].out += (trx.qty || 0); plantData[loc].totalAktivitas += (trx.qty || 0); }
+                const qty = parseFloat(trx.qty) || 0;
+                if (trx.type === 'IN') { plantData[loc].in += qty; plantData[loc].totalAktivitas += qty; }
+                else if (trx.type === 'OUT') { plantData[loc].out += qty; plantData[loc].totalAktivitas += qty; }
             });
 
             const sortedPlants = Object.keys(plantData).map(loc => ({
@@ -1454,14 +1679,438 @@
             });
         }
 
+        function parseTransactionDate(trx) {
+            if (!trx || !trx.date) return null;
+            const raw = String(trx.date).trim();
+            if (!raw) return null;
+
+            const isoMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (isoMatch) {
+                const y = parseInt(isoMatch[1], 10);
+                const m = parseInt(isoMatch[2], 10);
+                const d = parseInt(isoMatch[3], 10);
+                const dt = new Date(y, m - 1, d);
+                if (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) return dt;
+            }
+
+            const idMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+            if (idMatch) {
+                const d = parseInt(idMatch[1], 10);
+                const m = parseInt(idMatch[2], 10);
+                const y = parseInt(idMatch[3], 10);
+                const dt = new Date(y, m - 1, d);
+                if (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) return dt;
+            }
+
+            const parsed = new Date(raw);
+            if (!Number.isNaN(parsed.getTime())) {
+                return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+            }
+            return null;
+        }
+
+        function getISOWeekInfo(dateObj) {
+            const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const target = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const dayNr = (target.getDay() + 6) % 7; // Mon=0 .. Sun=6
+            const weekStart = new Date(target.getFullYear(), target.getMonth(), target.getDate() - dayNr);
+            const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+
+            const thursday = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 3);
+            const isoYear = thursday.getFullYear();
+            const firstThursday = new Date(isoYear, 0, 4);
+            const firstDayNr = (firstThursday.getDay() + 6) % 7;
+            const firstWeekStart = new Date(isoYear, 0, 4 - firstDayNr);
+            const weekNo = Math.round((weekStart - firstWeekStart) / (7 * 24 * 3600 * 1000)) + 1;
+
+            const startDay = String(weekStart.getDate()).padStart(2, '0');
+            const endDay = String(weekEnd.getDate()).padStart(2, '0');
+            const rangeText = weekStart.getMonth() === weekEnd.getMonth()
+                ? `${startDay}-${endDay} ${shortMonths[weekEnd.getMonth()]}`
+                : `${startDay} ${shortMonths[weekStart.getMonth()]}-${endDay} ${shortMonths[weekEnd.getMonth()]}`;
+
+            return {
+                key: `${isoYear}-W${String(weekNo).padStart(2, '0')}`,
+                label: `Mgg ${weekNo} '${String(isoYear).slice(-2)} (${rangeText})`
+            };
+        }
+
+        function renderParetoExpenseChart() {
+            const canvas = document.getElementById('paretoExpenseChart');
+            const canvasWrap = document.getElementById('pareto-expense-canvas-wrap');
+            const emptyMsg = document.getElementById('empty-pareto-expense-msg');
+            const periodEl = document.getElementById('pareto-expense-period');
+            const subtitleEl = document.getElementById('pareto-expense-subtitle');
+            const totalEl = document.getElementById('pareto-expense-total');
+            const topLabelEl = document.getElementById('pareto-expense-top-label');
+            const topShareEl = document.getElementById('pareto-expense-top-share');
+            if (!canvas) return;
+
+            const period = periodEl ? periodEl.value : 'monthly';
+            const sortMode = document.getElementById('pareto-expense-sort')?.value || 'pareto';
+            const locFilter = document.getElementById('dashboard-filter-lokasi')?.value || 'ALL';
+            const periodLabelMap = { weekly: 'minggu', monthly: 'bulan', yearly: 'tahun' };
+            if (subtitleEl) {
+                subtitleEl.textContent = sortMode === 'chronological'
+                    ? `Urutan kronologis konsumsi solar per ${periodLabelMap[period] || 'bulan'} beserta persentase kumulatif`
+                    : `Urutan konsumsi solar tertinggi per ${periodLabelMap[period] || 'bulan'} beserta persentase kumulatif`;
+            }
+
+            let outbounds = (transactions || []).filter(t => t.type === 'OUT');
+            if (locFilter !== 'ALL') outbounds = outbounds.filter(t => t.lokasi === locFilter);
+
+            const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const bucketMap = {};
+
+            outbounds.forEach(trx => {
+                const qty = parseFloat(trx.qty) || 0;
+                if (qty <= 0) return;
+
+                const dt = parseTransactionDate(trx);
+                let key = 'unknown';
+                let label = 'Tanpa Tanggal';
+
+                if (period === 'weekly') {
+                    if (dt) {
+                        const info = getISOWeekInfo(dt);
+                        key = info.key;
+                        label = info.label;
+                    }
+                } else if (period === 'yearly') {
+                    if (dt) {
+                        const yr = String(dt.getFullYear());
+                        key = yr;
+                        label = yr;
+                    }
+                } else {
+                    if (dt) {
+                        const yr = dt.getFullYear();
+                        const mo = dt.getMonth();
+                        key = `${yr}-${String(mo + 1).padStart(2, '0')}`;
+                        label = `${shortMonths[mo]} ${yr}`;
+                    } else if (trx.bulanSheet) {
+                        const stdMonth = standardizeMonth(trx.bulanSheet);
+                        if (stdMonth) {
+                            key = `sheet-${stdMonth}`;
+                            label = stdMonth;
+                        }
+                    }
+                }
+
+                if (!bucketMap[key]) bucketMap[key] = { key, label, qty: 0 };
+                bucketMap[key].qty += qty;
+            });
+
+            const sorted = Object.values(bucketMap).sort((a, b) => {
+                if (sortMode === 'chronological') {
+                    if (a.key === 'unknown') return 1;
+                    if (b.key === 'unknown') return -1;
+                    const aSheet = a.key.startsWith('sheet-');
+                    const bSheet = b.key.startsWith('sheet-');
+                    if (aSheet && bSheet) return getMonthWeight(a.label) - getMonthWeight(b.label);
+                    if (aSheet !== bSheet) return aSheet ? 1 : -1;
+                    return a.key.localeCompare(b.key);
+                }
+                return b.qty - a.qty;
+            });
+            const canvasInner = document.getElementById('pareto-expense-canvas-inner');
+            if (canvasInner) {
+                canvasInner.style.minWidth = sorted.length > 15 ? `${sorted.length * 64}px` : '100%';
+            }
+
+            const grandTotal = sorted.reduce((sum, item) => sum + item.qty, 0);
+
+            if (sorted.length === 0 || grandTotal <= 0) {
+                if (paretoExpenseChartInstance) {
+                    paretoExpenseChartInstance.destroy();
+                    paretoExpenseChartInstance = null;
+                }
+                if (canvasWrap) canvasWrap.classList.add('hidden');
+                if (emptyMsg) emptyMsg.classList.remove('hidden');
+                if (totalEl) totalEl.textContent = '0 L';
+                if (topLabelEl) topLabelEl.textContent = '-';
+                if (topShareEl) topShareEl.textContent = '0%';
+                renderParetoExpenseCostTable();
+                return;
+            }
+
+            if (canvasWrap) canvasWrap.classList.remove('hidden');
+            if (emptyMsg) emptyMsg.classList.add('hidden');
+
+            const topItem = sorted.reduce((best, item) => (item.qty > best.qty ? item : best), sorted[0]);
+            const topShare = grandTotal > 0 ? ((topItem.qty / grandTotal) * 100) : 0;
+            if (totalEl) totalEl.textContent = `${grandTotal.toLocaleString('id-ID', { maximumFractionDigits: 1 })} L`;
+            if (topLabelEl) topLabelEl.textContent = `${topItem.label}`;
+            if (topShareEl) topShareEl.textContent = `${topShare.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+
+            let cumulative = 0;
+            const labels = [];
+            const dataQty = [];
+            const dataCumulativePct = [];
+
+            sorted.forEach(item => {
+                labels.push(item.label);
+                dataQty.push(Number(item.qty.toFixed(2)));
+                cumulative += item.qty;
+                dataCumulativePct.push(Number(((cumulative / grandTotal) * 100).toFixed(1)));
+            });
+
+            const ctx = canvas.getContext('2d');
+            if (paretoExpenseChartInstance) paretoExpenseChartInstance.destroy();
+
+            const gradExpense = ctx.createLinearGradient(0, 0, 0, 290);
+            gradExpense.addColorStop(0, 'rgba(185, 28, 28, 0.92)');
+            gradExpense.addColorStop(1, 'rgba(239, 68, 68, 0.38)');
+
+            paretoExpenseChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'Persentase Kumulatif (%)',
+                            data: dataCumulativePct,
+                            borderColor: '#0F766E',
+                            backgroundColor: '#FFFFFF',
+                            borderWidth: 2.5,
+                            pointRadius: 4.5,
+                            pointHoverRadius: 6.5,
+                            pointBorderColor: '#0F766E',
+                            pointBorderWidth: 2,
+                            yAxisID: 'y-pct',
+                            tension: 0.32,
+                            fill: false
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Pengeluaran Solar (Liter)',
+                            data: dataQty,
+                            backgroundColor: gradExpense,
+                            hoverBackgroundColor: '#991B1B',
+                            yAxisID: 'y',
+                            borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
+                            maxBarThickness: 52
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' },
+                                color: '#374151',
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 16
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#121921',
+                            titleFont: { family: "'Plus Jakarta Sans', sans-serif", weight: '600' },
+                            bodyFont: { family: "'IBM Plex Mono', monospace" },
+                            padding: 12,
+                            cornerRadius: 12,
+                            callbacks: {
+                                label: (c) => {
+                                    if (c.dataset.yAxisID === 'y-pct') {
+                                        return ` ${c.dataset.label}: ${Number(c.parsed.y || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+                                    }
+                                    const val = Number(c.parsed.y || 0);
+                                    const share = grandTotal > 0 ? ((val / grandTotal) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '0';
+                                    return ` ${c.dataset.label}: ${val.toLocaleString('id-ID', { maximumFractionDigits: 1 })} L (${share}%)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: {
+                                maxRotation: period === 'weekly' ? 35 : 20,
+                                minRotation: 0,
+                                color: '#616973',
+                                font: { family: "'Plus Jakarta Sans', sans-serif", size: 10.5, weight: '500' }
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            border: { display: false },
+                            title: { display: true, text: 'Jumlah Liter', color: '#616973', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 } },
+                            grid: { color: '#ECE9E2' },
+                            ticks: { color: '#616973', font: { family: "'IBM Plex Mono', monospace", size: 11 } },
+                            beginAtZero: true
+                        },
+                        'y-pct': {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            border: { display: false },
+                            title: { display: true, text: 'Kumulatif (%)', color: '#0F766E', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 } },
+                            ticks: { color: '#0F766E', font: { family: "'IBM Plex Mono', monospace", size: 11 }, callback: (v) => `${v}%` },
+                            beginAtZero: true,
+                            max: 105,
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+            renderParetoExpenseCostTable();
+        }
+
+        function getAveragePOPricePerLiter() {
+            const computeFrom = (list) => {
+                let sum = 0;
+                let count = 0;
+                (list || []).forEach(trx => {
+                    if (trx.type !== 'PO') return;
+                    const pQty = parseFloat(trx.poQty) || 0;
+                    const pPrice = parseFloat(trx.pricePerLiter) || 0;
+                    const pTotal = trx.totalPrice !== undefined ? (parseFloat(trx.totalPrice) || 0) : (pQty * pPrice);
+                    const effectiveTotal = pTotal > 0 ? pTotal : (pQty * pPrice);
+                    const effectivePrice = pPrice > 0 ? pPrice : (pQty > 0 && effectiveTotal > 0 ? effectiveTotal / pQty : 0);
+                    if (effectivePrice > 0) {
+                        sum += effectivePrice;
+                        count++;
+                    }
+                });
+                return { avg: count > 0 ? sum / count : 0, count };
+            };
+
+            const activeRes = computeFrom(transactions);
+            if (activeRes.count > 0) return { ...activeRes, isFallback: false };
+            const allRes = computeFrom(allTransactions);
+            return { ...allRes, isFallback: allRes.count > 0 };
+        }
+
+        function renderParetoExpenseCostTable() {
+            const section = document.getElementById('pareto-expense-cost-section');
+            const tbody = document.getElementById('pareto-cost-table-body');
+            const tfoot = document.getElementById('pareto-cost-table-foot');
+            const metaEl = document.getElementById('pareto-cost-meta');
+            const emptyMsg = document.getElementById('empty-pareto-cost-msg');
+            if (!section || !tbody || !tfoot) return;
+
+            const isAdm = !!(currentUser && currentUser.role === 'admin');
+            if (!isAdm) {
+                section.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+
+            const locFilter = document.getElementById('dashboard-filter-lokasi')?.value || 'ALL';
+            let outbounds = (transactions || []).filter(t => t.type === 'OUT');
+            if (locFilter !== 'ALL') outbounds = outbounds.filter(t => t.lokasi === locFilter);
+
+            const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const monthMap = {};
+
+            outbounds.forEach(trx => {
+                const qty = parseFloat(trx.qty) || 0;
+                if (qty <= 0) return;
+
+                const dt = parseTransactionDate(trx);
+                let key = 'unknown';
+                let label = 'Tanpa Tanggal';
+
+                if (dt) {
+                    const yr = dt.getFullYear();
+                    const mo = dt.getMonth();
+                    key = `${yr}-${String(mo + 1).padStart(2, '0')}`;
+                    label = `${shortMonths[mo]} ${yr}`;
+                } else if (trx.bulanSheet) {
+                    const stdMonth = standardizeMonth(trx.bulanSheet);
+                    if (stdMonth) {
+                        key = `sheet-${stdMonth}`;
+                        label = stdMonth;
+                    }
+                }
+
+                if (!monthMap[key]) monthMap[key] = { key, label, qty: 0, count: 0 };
+                monthMap[key].qty += qty;
+                monthMap[key].count += 1;
+            });
+
+            const rows = Object.values(monthMap).sort((a, b) => {
+                if (a.key === 'unknown') return 1;
+                if (b.key === 'unknown') return -1;
+                const aSheet = a.key.startsWith('sheet-');
+                const bSheet = b.key.startsWith('sheet-');
+                if (aSheet && bSheet) return getMonthWeight(a.label) - getMonthWeight(b.label);
+                if (aSheet !== bSheet) return aSheet ? 1 : -1;
+                return a.key.localeCompare(b.key);
+            });
+
+            const { avg: avgPricePerLiter, count: poCount, isFallback } = getAveragePOPricePerLiter();
+
+            tbody.innerHTML = '';
+            tfoot.innerHTML = '';
+
+            if (rows.length === 0) {
+                if (emptyMsg) emptyMsg.classList.remove('hidden');
+                if (metaEl) metaEl.textContent = poCount > 0
+                    ? `Acuan rata-rata sederhana ${poCount} PO: ${formatRupiah(avgPricePerLiter)} / L`
+                    : 'Belum ada data harga PO untuk acuan perhitungan biaya.';
+                return;
+            }
+            if (emptyMsg) emptyMsg.classList.add('hidden');
+
+            const grandQty = rows.reduce((s, r) => s + r.qty, 0);
+            const grandTx = rows.reduce((s, r) => s + r.count, 0);
+            const grandCost = grandQty * avgPricePerLiter;
+
+            if (metaEl) {
+                const startLabel = rows[0].label;
+                metaEl.textContent = poCount > 0
+                    ? `Mulai dari ${startLabel} · Acuan rata-rata sederhana ${poCount} PO${isFallback ? ' (seluruh data)' : ''}: ${formatRupiah(avgPricePerLiter)} / L`
+                    : `Mulai dari ${startLabel} · Belum ada harga PO (tambahkan Harga / L di menu Input PO Proc.)`;
+            }
+
+            rows.forEach(r => {
+                const estCost = r.qty * avgPricePerLiter;
+                const share = grandQty > 0 ? (r.qty / grandQty) * 100 : 0;
+                const costTxt = avgPricePerLiter > 0 ? formatRupiah(estCost) : '-';
+                const avgTxt = avgPricePerLiter > 0 ? formatRupiah(avgPricePerLiter) : '-';
+                tbody.insertAdjacentHTML('beforeend', `
+                    <tr class="hover:bg-amber-50/40 transition-colors">
+                        <td class="px-4 py-3 font-semibold text-[#141A21] text-xs">${r.label}</td>
+                        <td class="px-4 py-3 text-right num-tabular text-[#616973] text-xs">${r.count.toLocaleString('id-ID')}x</td>
+                        <td class="px-4 py-3 text-right num-tabular font-semibold text-[#141A21] text-xs">${r.qty.toLocaleString('id-ID', { maximumFractionDigits: 2 })} L</td>
+                        <td class="px-4 py-3 text-right num-tabular text-[#5C6470] text-xs">${avgTxt}</td>
+                        <td class="px-4 py-3 text-right num-tabular font-semibold text-teal-800 text-xs">${costTxt}</td>
+                        <td class="px-4 py-3 text-right num-tabular text-[#616973] text-xs">${share.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</td>
+                    </tr>
+                `);
+            });
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td class="px-4 py-3 text-xs">Total Keseluruhan</td>
+                    <td class="px-4 py-3 text-right num-tabular text-xs">${grandTx.toLocaleString('id-ID')}x</td>
+                    <td class="px-4 py-3 text-right num-tabular text-xs">${grandQty.toLocaleString('id-ID', { maximumFractionDigits: 2 })} L</td>
+                    <td class="px-4 py-3 text-right num-tabular text-xs text-[#5C6470]">${avgPricePerLiter > 0 ? formatRupiah(avgPricePerLiter) : '-'}</td>
+                    <td class="px-4 py-3 text-right num-tabular text-xs text-teal-900">${avgPricePerLiter > 0 ? formatRupiah(grandCost) : '-'}</td>
+                    <td class="px-4 py-3 text-right num-tabular text-xs">100%</td>
+                </tr>
+            `;
+        }
+
         function isManualOrRestoreTx(trx) {
             if (!trx) return false;
             if (trx.type === 'PO' || trx.type === 'IN') return true;
-            if (trx.type === 'OUT') return !trx.id.toString().startsWith('GSYNC_');
+            if (trx.type === 'OUT') return trx.source !== 'gsheet' && !trx.id.toString().startsWith('GSYNC_');
             return false;
         }
         function hasLockedData() {
-            return transactions.some(t => t.isLocked === true);
+            return allTransactions.some(t => t.isLocked === true && !t.archivedYear);
         }
         function renderAdminActionCell(id, trx) {
             if (!(currentUser && currentUser.role === 'admin')) return '';
@@ -1473,7 +2122,7 @@
         function updateRestoreLockUI() {
             const btnRestore = document.getElementById('btn-restore-data');
             const btnLock = document.getElementById('btn-lock-restore');
-            const lockedCount = transactions.filter(t => t.isLocked === true).length;
+            const lockedCount = allTransactions.filter(t => t.isLocked === true && !t.archivedYear).length;
             const isLocked = lockedCount > 0;
             if (btnRestore) {
                 if (isLocked) {
@@ -1515,15 +2164,15 @@
             const msg = document.getElementById('lock-modal-message');
             const btn = document.getElementById('lock-modal-confirm-btn');
             if (isLocked) {
-                const lockedCount = transactions.filter(t => t.isLocked === true).length;
+                const lockedCount = allTransactions.filter(t => t.isLocked === true && !t.archivedYear).length;
                 iconWrap.className = 'w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4';
                 icon.className = 'fas fa-lock-open text-2xl';
                 title.textContent = 'Buka Kunci Data Restore?';
-                msg.innerHTML = `Saat ini terdapat <b>${lockedCount} data terkunci</b>. Jika dibuka, data dapat kembali diedit, dihapus, atau ditimpa melalui Restore Data.`;
+                msg.innerHTML = `Saat ini terdapat <b>${lockedCount} data aktif terkunci</b>. Jika dibuka, data dapat kembali diedit, dihapus, atau ditimpa melalui Restore Data.`;
                 btn.className = 'px-4 py-2 text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition font-medium flex-1';
                 btn.textContent = 'Ya, Buka Kunci';
             } else {
-                const targetCount = transactions.filter(t => isManualOrRestoreTx(t) && !t.isLocked).length;
+                const targetCount = allTransactions.filter(t => isManualOrRestoreTx(t) && !t.isLocked && !t.archivedYear).length;
                 if (targetCount === 0) return showToast("Tidak ada data restore / manual untuk dikunci.", "error");
                 iconWrap.className = 'w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4';
                 icon.className = 'fas fa-lock text-2xl';
@@ -1542,8 +2191,8 @@
             if (!auth.currentUser || !txCollection) return showToast("Menunggu koneksi cloud...", "error");
             const unlockMode = hasLockedData();
             const targets = unlockMode
-                ? transactions.filter(t => t.isLocked === true)
-                : transactions.filter(t => isManualOrRestoreTx(t) && !t.isLocked);
+                ? allTransactions.filter(t => t.isLocked === true && !t.archivedYear)
+                : allTransactions.filter(t => isManualOrRestoreTx(t) && !t.isLocked && !t.archivedYear);
             if (targets.length === 0) { closeLockConfirmModal(); return; }
             try {
                 let commitPromises = [];
@@ -1575,12 +2224,266 @@
             }
         }
 
+        function getTransactionYear(trx) {
+            const dt = parseTransactionDate(trx);
+            if (dt) return String(dt.getFullYear());
+            if (trx && trx.timestamp) {
+                const d = new Date(trx.timestamp);
+                if (!Number.isNaN(d.getTime())) return String(d.getFullYear());
+            }
+            return null;
+        }
+
+        function getArchivedYearsSorted() {
+            const set = new Set();
+            allTransactions.forEach(t => {
+                if (t.archivedYear) set.add(String(t.archivedYear));
+            });
+            return Array.from(set).sort((a, b) => a.localeCompare(b));
+        }
+
+        function refreshActiveTransactionSlice() {
+            if (currentArchiveFilter === 'ALL') {
+                transactions = [...allTransactions];
+            } else if (currentArchiveFilter === 'ACTIVE') {
+                transactions = allTransactions.filter(t => !t.archivedYear);
+            } else {
+                transactions = allTransactions.filter(t => String(t.archivedYear) === currentArchiveFilter);
+            }
+        }
+
+        function refreshArchiveFilterUI() {
+            const select = document.getElementById('archive-year-filter');
+            const banner = document.getElementById('archive-mode-banner');
+            const bannerText = document.getElementById('archive-mode-banner-text');
+            const archivedYears = getArchivedYearsSorted();
+
+            if (currentArchiveFilter !== 'ACTIVE' && currentArchiveFilter !== 'ALL' && !archivedYears.includes(currentArchiveFilter)) {
+                currentArchiveFilter = 'ACTIVE';
+            }
+
+            if (select) {
+                select.innerHTML = '<option value="ACTIVE" class="bg-[#121921] text-white">Data Aktif</option>';
+                archivedYears.slice().reverse().forEach(yr => {
+                    const opt = document.createElement('option');
+                    opt.value = yr;
+                    opt.className = 'bg-[#121921] text-white';
+                    opt.textContent = `Arsip ${yr}`;
+                    select.appendChild(opt);
+                });
+                if (archivedYears.length > 0) {
+                    const allOpt = document.createElement('option');
+                    allOpt.value = 'ALL';
+                    allOpt.className = 'bg-[#121921] text-white';
+                    allOpt.textContent = 'Semua Tahun';
+                    select.appendChild(allOpt);
+                }
+                select.value = currentArchiveFilter;
+            }
+
+            if (banner && bannerText) {
+                if (currentArchiveFilter === 'ACTIVE') {
+                    banner.classList.add('hidden');
+                } else if (currentArchiveFilter === 'ALL') {
+                    banner.classList.remove('hidden');
+                    bannerText.textContent = `Menampilkan gabungan seluruh riwayat data (Aktif + Arsip ${archivedYears.join(', ')}).`;
+                } else {
+                    const count = allTransactions.filter(t => String(t.archivedYear) === currentArchiveFilter).length;
+                    banner.classList.remove('hidden');
+                    bannerText.textContent = `Mode Arsip Tahun ${currentArchiveFilter} · ${count} transaksi tersimpan aman (hanya-baca).`;
+                }
+            }
+        }
+
+        function changeArchiveFilter(val) {
+            currentArchiveFilter = val || 'ACTIVE';
+            refreshArchiveFilterUI();
+            refreshActiveTransactionSlice();
+            updateUI();
+        }
+
+        function openArchiveModal() {
+            if (!currentUser || currentUser.role !== 'admin') return showToast("Akses khusus Admin.", "error");
+            if (!auth.currentUser) return showToast("Menunggu koneksi cloud...", "error");
+            const yearSelect = document.getElementById('archive-target-year');
+            const yearsSet = new Set();
+            allTransactions.forEach(t => {
+                if (!t.archivedYear) {
+                    const yr = getTransactionYear(t);
+                    if (yr) yearsSet.add(yr);
+                }
+            });
+            const unarchivedYears = Array.from(yearsSet).sort((a, b) => a.localeCompare(b));
+            if (yearSelect) {
+                yearSelect.innerHTML = '';
+                if (unarchivedYears.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'Tidak ada tahun aktif untuk diarsipkan';
+                    yearSelect.appendChild(opt);
+                } else {
+                    unarchivedYears.forEach(yr => {
+                        const opt = document.createElement('option');
+                        opt.value = yr;
+                        opt.textContent = `Tahun ${yr}`;
+                        yearSelect.appendChild(opt);
+                    });
+                    if (unarchivedYears.includes('2026')) yearSelect.value = '2026';
+                }
+            }
+            renderArchivePreview();
+            renderArchivedYearsList();
+            document.getElementById('archive-modal').classList.remove('hidden');
+        }
+
+        function closeArchiveModal() {
+            document.getElementById('archive-modal').classList.add('hidden');
+        }
+
+        function renderArchivePreview() {
+            const box = document.getElementById('archive-preview-box');
+            const btn = document.getElementById('btn-confirm-archive');
+            const yr = document.getElementById('archive-target-year')?.value || '';
+            if (!box) return;
+
+            if (!yr) {
+                box.innerHTML = '<div class="text-[#616973]">Seluruh data aktif sudah diarsipkan atau belum ada transaksi bertanggal.</div>';
+                if (btn) { btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed'); }
+                return;
+            }
+
+            const targets = allTransactions.filter(t => !t.archivedYear && getTransactionYear(t) === yr);
+            const poCount = targets.filter(t => t.type === 'PO').length;
+            const inCount = targets.filter(t => t.type === 'IN').length;
+            const outCount = targets.filter(t => t.type === 'OUT').length;
+            const totalIn = targets.filter(t => t.type === 'IN').reduce((s, t) => s + (parseFloat(t.qty) || 0), 0);
+            const totalOut = targets.filter(t => t.type === 'OUT').reduce((s, t) => s + (parseFloat(t.qty) || 0), 0);
+
+            const fmt = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+            box.innerHTML = `
+                <div class="flex justify-between"><span>Jumlah Transaksi <b>${yr}</b></span><span class="font-semibold num-tabular">${targets.length} data</span></div>
+                <div class="flex justify-between text-[#616973]"><span>Rincian</span><span class="num-tabular">${poCount} PO · ${inCount} Datang · ${outCount} Keluar</span></div>
+                <div class="flex justify-between pt-1.5 border-t border-[#E6E3DC]"><span>Total Masuk ${yr}</span><span class="font-semibold text-teal-700 num-tabular">+${fmt(totalIn)} L</span></div>
+                <div class="flex justify-between"><span>Total Keluar ${yr}</span><span class="font-semibold text-red-700 num-tabular">-${fmt(totalOut)} L</span></div>
+            `;
+            if (btn) {
+                btn.disabled = targets.length === 0;
+                btn.classList.toggle('opacity-50', targets.length === 0);
+                btn.classList.toggle('cursor-not-allowed', targets.length === 0);
+            }
+        }
+
+        function renderArchivedYearsList() {
+            const container = document.getElementById('archived-years-list');
+            if (!container) return;
+            const years = getArchivedYearsSorted().reverse();
+            if (years.length === 0) {
+                container.innerHTML = '<div class="p-3 rounded-xl bg-[#FAFAF8] border border-dashed border-[#DAD6CE] text-center">Belum ada arsip tahunan.</div>';
+                return;
+            }
+            container.innerHTML = years.map(yr => {
+                const count = allTransactions.filter(t => String(t.archivedYear) === yr).length;
+                return `
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#FAFAF8] border border-[#E6E3DC]">
+                        <div>
+                            <div class="font-semibold text-[#141A21]">Arsip Tahun ${yr}</div>
+                            <div class="text-[11px] text-[#616973] num-tabular">${count} transaksi terkunci</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="changeArchiveFilter('${yr}'); closeArchiveModal();" class="px-3 py-1.5 rounded-lg bg-[#121921] hover:bg-teal-700 text-white font-semibold transition">Lihat</button>
+                            <button type="button" onclick="executeUnarchiveYear('${yr}')" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold transition">Buka Arsip</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function executeArchiveYear() {
+            if (!currentUser || currentUser.role !== 'admin') return showToast("Akses khusus Admin.", "error");
+            if (!auth.currentUser || !txCollection) return showToast("Menunggu koneksi cloud...", "error");
+            const yr = document.getElementById('archive-target-year')?.value || '';
+            if (!yr) return showToast("Pilih tahun yang ingin diarsipkan.", "error");
+            const targets = allTransactions.filter(t => !t.archivedYear && getTransactionYear(t) === yr);
+            if (targets.length === 0) return showToast(`Tidak ada data aktif untuk tahun ${yr}.`, "error");
+
+            const btn = document.getElementById('btn-confirm-archive');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin text-xs"></i> Mengarsipkan...'; }
+
+            try {
+                const now = Date.now();
+                let commitPromises = [];
+                let batch = writeBatch(db);
+                let opCount = 0;
+                for (const trx of targets) {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', trx.id);
+                    batch.update(ref, {
+                        archivedYear: yr,
+                        archivedAt: now,
+                        wasLockedBeforeArchive: !!trx.isLocked,
+                        isLocked: true
+                    });
+                    opCount++;
+                    if (opCount >= 400) {
+                        commitPromises.push(batch.commit());
+                        batch = writeBatch(db);
+                        opCount = 0;
+                    }
+                }
+                if (opCount > 0) commitPromises.push(batch.commit());
+                await Promise.all(commitPromises);
+                showToast(`Tahun ${yr} berhasil diarsipkan (${targets.length} data). Saldo akhir otomatis diteruskan!`, "success");
+                closeArchiveModal();
+            } catch (err) {
+                console.error("Gagal mengarsipkan tahun:", err);
+                showToast("Gagal mengarsipkan data tahun " + yr, "error");
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-box-archive text-xs"></i> Arsipkan Tahun Terpilih'; }
+            }
+        }
+
+        async function executeUnarchiveYear(yr) {
+            if (!currentUser || currentUser.role !== 'admin') return showToast("Akses khusus Admin.", "error");
+            if (!auth.currentUser || !txCollection) return showToast("Menunggu koneksi cloud...", "error");
+            const targets = allTransactions.filter(t => String(t.archivedYear) === String(yr));
+            if (targets.length === 0) return;
+
+            try {
+                let commitPromises = [];
+                let batch = writeBatch(db);
+                let opCount = 0;
+                for (const trx of targets) {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', trx.id);
+                    batch.update(ref, {
+                        archivedYear: null,
+                        archivedAt: null,
+                        isLocked: !!trx.wasLockedBeforeArchive
+                    });
+                    opCount++;
+                    if (opCount >= 400) {
+                        commitPromises.push(batch.commit());
+                        batch = writeBatch(db);
+                        opCount = 0;
+                    }
+                }
+                if (opCount > 0) commitPromises.push(batch.commit());
+                await Promise.all(commitPromises);
+                if (currentArchiveFilter === String(yr)) currentArchiveFilter = 'ACTIVE';
+                showToast(`Arsip tahun ${yr} dibuka kembali (${targets.length} data).`, "success");
+                renderArchivedYearsList();
+                openArchiveModal();
+            } catch (err) {
+                console.error("Gagal membuka arsip:", err);
+                showToast("Gagal membuka arsip tahun " + yr, "error");
+            }
+        }
+
         function updateUI() {
             renderDashboard(); renderPOTable(); renderInboundTable(); renderOutboundTable();
             try { updateInboundPODropdown(); } catch(e) {}
             try { updateRestoreLockUI(); } catch(e) {}
             const paretoContainer = document.getElementById('pareto-chart-container');
             if(paretoContainer) { paretoContainer.classList.remove('hidden'); renderActiveChart(); }
+            renderParetoExpenseChart();
         }
 
         function confirmDelete(id) {
@@ -1612,8 +2515,8 @@
                 const setVal = (eid, value) => { const el = document.getElementById(eid); if (el) el.value = value; }
                 setVal('edit-id', trx.id); setVal('edit-type', trx.type); setVal('edit-date', trx.date || ''); setVal('edit-lokasi', trx.lokasi || '');
                 
-                const supplierContainer = document.getElementById('edit-supplier-container'), qtyContainer = document.getElementById('edit-qty-container'), notesContainer = document.getElementById('edit-notes-container'), outboundContainer = document.getElementById('edit-outbound-container');
-                if (supplierContainer) supplierContainer.classList.add('hidden'); if (outboundContainer) outboundContainer.classList.add('hidden');
+                const supplierContainer = document.getElementById('edit-supplier-container'), qtyContainer = document.getElementById('edit-qty-container'), notesContainer = document.getElementById('edit-notes-container'), outboundContainer = document.getElementById('edit-outbound-container'), poPriceContainer = document.getElementById('edit-po-price-container');
+                if (supplierContainer) supplierContainer.classList.add('hidden'); if (outboundContainer) outboundContainer.classList.add('hidden'); if (poPriceContainer) poPriceContainer.classList.add('hidden');
                 if (qtyContainer) qtyContainer.classList.remove('hidden'); if (notesContainer) notesContainer.classList.remove('hidden');
                 document.getElementById('edit-qty').required = true;
                 setVal('edit-qty', trx.qty || 1); setVal('edit-notes', trx.notes || '');
@@ -1624,11 +2527,14 @@
                     if(trx.type === 'PO') { 
                         if (notesContainer) notesContainer.classList.add('hidden'); 
                         if (qtyContainer) qtyContainer.classList.add('hidden'); 
+                        if (poPriceContainer) poPriceContainer.classList.remove('hidden');
                         document.getElementById('edit-qty').required = false;
-                        setVal('edit-po-qty', trx.poQty || 1); setVal('edit-po', trx.poNumber || ''); 
+                        setVal('edit-po-qty', trx.poQty || 1); setVal('edit-po', trx.poNumber || '');
+                        setVal('edit-po-price', (trx.pricePerLiter !== undefined && trx.pricePerLiter !== null && trx.pricePerLiter !== '') ? trx.pricePerLiter : '');
+                        calculateEditPOTotal();
                     }
                 } else if (trx.type === 'OUT') {
-                    setVal('edit-supplier', ''); setVal('edit-po', ''); setVal('edit-po-qty', '');
+                    setVal('edit-supplier', ''); setVal('edit-po', ''); setVal('edit-po-qty', ''); setVal('edit-po-price', '');
                     if (outboundContainer) outboundContainer.classList.remove('hidden');
                     setVal('edit-operator', trx.operator || ''); setVal('edit-unit', trx.unit || ''); setVal('edit-shift', trx.shift || 'SHIFT 1'); setVal('edit-foto', trx.fotoUrl || '');
                 }
@@ -1651,7 +2557,15 @@
                     updateData.supplier = getVal('edit-supplier');
                     const poVal = getVal('edit-po').toUpperCase().trim(), poQtyVal = parseFloat(getVal('edit-po-qty')) || 0;
                     if (type === 'IN') { updateData.po = poVal; updateData.poQty = poQtyVal; } 
-                    else if (type === 'PO') { updateData.poNumber = poVal; updateData.poQty = poQtyVal; }
+                    else if (type === 'PO') {
+                        const rawPrice = getVal('edit-po-price');
+                        const priceVal = rawPrice === '' ? 0 : (parseFloat(rawPrice) || 0);
+                        if (!Number.isFinite(priceVal) || priceVal < 0) return showToast("Harga per Liter tidak valid.", "error");
+                        updateData.poNumber = poVal;
+                        updateData.poQty = poQtyVal;
+                        updateData.pricePerLiter = priceVal;
+                        updateData.totalPrice = poQtyVal * priceVal;
+                    }
                 } else if (type === 'OUT') {
                     updateData.operator = getVal('edit-operator').toUpperCase(); updateData.unit = getVal('edit-unit');
                     updateData.shift = getVal('edit-shift'); updateData.fotoUrl = getVal('edit-foto');
@@ -1672,16 +2586,42 @@
             } catch (err) { console.error(err); showToast("Gagal memperbarui", "error"); }
         }
 
+        function formatRupiah(amount) {
+            const val = parseFloat(amount) || 0;
+            return 'Rp ' + val.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        function calculatePOTotal() {
+            const qty = parseFloat(document.getElementById('po-qty')?.value) || 0;
+            const price = parseFloat(document.getElementById('po-price')?.value) || 0;
+            const totalEl = document.getElementById('po-total');
+            if (totalEl) totalEl.value = formatRupiah(Math.max(0, qty * price));
+        }
+
+        function calculateEditPOTotal() {
+            const qty = parseFloat(document.getElementById('edit-po-qty')?.value) || 0;
+            const price = parseFloat(document.getElementById('edit-po-price')?.value) || 0;
+            const totalEl = document.getElementById('edit-po-total');
+            if (totalEl) totalEl.value = formatRupiah(Math.max(0, qty * price));
+        }
+
         async function handlePOSubmit(e) {
             e.preventDefault();
+            if (!(currentUser && currentUser.role === 'admin')) return showToast("Akses khusus Admin! Silakan login sebagai Admin.", "error");
             if (!auth.currentUser) return showToast("Menunggu koneksi cloud...", "error");
             
+            if (currentArchiveFilter !== 'ACTIVE') return showToast("Kembali ke mode Data Aktif untuk menambahkan PO baru.", "error");
             const date = document.getElementById('po-date').value, lokasi = document.getElementById('po-lokasi').value, supplier = document.getElementById('po-supplier').value, poNumber = document.getElementById('po-number').value.toUpperCase().trim(), poQty = parseFloat(document.getElementById('po-qty').value);
-            if(transactions.find(t => t.type === 'PO' && t.poNumber === poNumber)) return showToast(`PO ${poNumber} sudah ada.`, "error");
+            const pricePerLiter = parseFloat(document.getElementById('po-price').value);
+            if (!Number.isFinite(poQty) || poQty <= 0) return showToast("Qty PO harus lebih besar dari 0.", "error");
+            if (!Number.isFinite(pricePerLiter) || pricePerLiter < 0) return showToast("Harga per Liter harus angka valid (minimal 0).", "error");
+            if(allTransactions.find(t => t.type === 'PO' && t.poNumber === poNumber)) return showToast(`PO ${poNumber} sudah ada.`, "error");
 
+            const totalPrice = poQty * pricePerLiter;
             try {
-                await addDoc(txCollection, { type: 'PO', date, lokasi, supplier, poNumber, poQty, timestamp: Date.now() });
-                ['po-supplier', 'po-number', 'po-qty'].forEach(id => document.getElementById(id).value = '');
+                await addDoc(txCollection, { type: 'PO', date, lokasi, supplier, poNumber, poQty, pricePerLiter, totalPrice, timestamp: Date.now() });
+                ['po-supplier', 'po-number', 'po-price', 'po-qty'].forEach(id => document.getElementById(id).value = '');
+                calculatePOTotal();
                 showToast(`PO ${poNumber} ditambahkan!`, 'success');
             } catch (err) { showToast("Gagal", "error"); }
         }
@@ -1709,8 +2649,8 @@
             const pos = transactions.filter(t => t.type === 'PO' && t.lokasi === lokasiSelected).sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
             pos.forEach(p => {
                 const opt = document.createElement('option');
-                let received = 0; transactions.forEach(trx => { if(trx.type === 'IN' && trx.po === p.poNumber) received += trx.qty });
-                const sisa = p.poQty - received;
+                let received = 0; transactions.forEach(trx => { if(trx.type === 'IN' && trx.po === p.poNumber) received += (parseFloat(trx.qty) || 0); });
+                const sisa = (parseFloat(p.poQty) || 0) - received;
                 opt.value = p.poNumber; opt.textContent = `PO: ${p.poNumber} - ${p.supplier}` + (sisa > 0 ? ` (Sisa: ${sisa})` : ` (Selesai)`);
                 select.appendChild(opt);
             });
@@ -1721,8 +2661,10 @@
             e.preventDefault();
             if (!auth.currentUser) return showToast("Menunggu koneksi cloud...", "error");
             
+            if (currentArchiveFilter !== 'ACTIVE') return showToast("Kembali ke mode Data Aktif untuk mencatat Kedatangan baru.", "error");
             const selectedPO = document.getElementById('in-po').value, poData = transactions.find(t => t.type === 'PO' && t.poNumber === selectedPO);
-            const qty = parseFloat(document.getElementById('in-qty').value), poQty = poData ? poData.poQty : 0;
+            const qty = parseFloat(document.getElementById('in-qty').value), poQty = poData ? (parseFloat(poData.poQty) || 0) : 0;
+            if (!Number.isFinite(qty) || qty <= 0) return showToast("Qty Datang harus lebih besar dari 0.", "error");
             
             try {
                 await addDoc(txCollection, { type: 'IN', lokasi: document.getElementById('in-lokasi').value, date: document.getElementById('in-date').value, supplier: document.getElementById('in-supplier').value, po: selectedPO || '', poQty, qty, notes: document.getElementById('in-notes').value, timestamp: Date.now() });
@@ -1738,7 +2680,9 @@
             e.preventDefault();
             if (!auth.currentUser) return showToast("Menunggu koneksi cloud...", "error");
             
+            if (currentArchiveFilter !== 'ACTIVE') return showToast("Kembali ke mode Data Aktif untuk mencatat Pengeluaran baru.", "error");
             const lokasi = document.getElementById('out-lokasi').value, qty = parseFloat(document.getElementById('out-qty').value);
+            if (!Number.isFinite(qty) || qty <= 0) return showToast("Qty Pengeluaran harus lebih besar dari 0.", "error");
             const balances = getStockBalanceFiltered(transactions), locStock = balances.find(b => b.lokasi === lokasi);
             if (!locStock || qty > locStock.currentBalance) return showToast(`Gagal! Sisa saldo di ${lokasi} hanya ${locStock ? locStock.currentBalance : 0} L.`, 'error');
 
@@ -1754,15 +2698,118 @@
         function calculateOutstanding() {
             const selectedPO = document.getElementById('in-po').value, infoEl = document.getElementById('in-outstanding-info');
             if (!selectedPO) { infoEl.classList.add('hidden'); return; }
-            const poData = transactions.find(t => t.type === 'PO' && t.poNumber === selectedPO), poQty = poData ? poData.poQty : 0, incomingQty = parseFloat(document.getElementById('in-qty').value) || 0;
+            const poData = transactions.find(t => t.type === 'PO' && t.poNumber === selectedPO), poQty = poData ? (parseFloat(poData.poQty) || 0) : 0, incomingQty = parseFloat(document.getElementById('in-qty').value) || 0;
             if (poQty <= 0) { infoEl.classList.add('hidden'); return; }
 
-            let pastReceived = 0; transactions.forEach(trx => { if (trx.type === 'IN' && trx.po === selectedPO) pastReceived += trx.qty; });
+            let pastReceived = 0; transactions.forEach(trx => { if (trx.type === 'IN' && trx.po === selectedPO) pastReceived += (parseFloat(trx.qty) || 0); });
             const outstanding = poQty - pastReceived - incomingQty;
             infoEl.classList.remove('hidden');
             if (outstanding > 0) { infoEl.className = "text-xs mt-1 font-semibold text-orange-600"; infoEl.innerHTML = `<i class="fas fa-exclamation-circle"></i> Sisa ${outstanding} L di PO ini`; } 
             else if (outstanding === 0) { infoEl.className = "text-xs mt-1 font-semibold text-green-600"; infoEl.innerHTML = `<i class="fas fa-check-circle"></i> Lengkap (Selesai)`; } 
             else { infoEl.className = "text-xs mt-1 font-semibold text-red-600"; infoEl.innerHTML = `<i class="fas fa-times-circle"></i> Kelebihan: ${Math.abs(outstanding)} L!`; }
+        }
+
+        function isAutoSyncEnabled() {
+            try { return localStorage.getItem(AUTO_SYNC_ENABLED_KEY) !== 'false'; }
+            catch { return true; }
+        }
+
+        function formatSyncTime(ts) {
+            if (!ts) return '';
+            try {
+                const d = new Date(ts);
+                return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            } catch { return ''; }
+        }
+
+        function updateAutoSyncStatusUI(state, detail) {
+            const outEl = document.getElementById('outbound-autosync-status');
+            const dashEl = document.getElementById('dash-autosync-status');
+            const toggleEl = document.getElementById('toggle-auto-sync');
+            const iconEl = document.getElementById('btn-sync-icon');
+            const enabled = isAutoSyncEnabled();
+            if (toggleEl) toggleEl.checked = enabled;
+            if (iconEl) iconEl.className = state === 'syncing' ? 'fas fa-sync-alt fa-spin' : 'fas fa-sync-alt';
+
+            let label = '';
+            let colorCls = 'text-[#616973]';
+            if (state === 'syncing') {
+                label = 'Menyinkronkan G-Sheet...';
+                colorCls = 'text-teal-700';
+            } else if (state === 'error') {
+                const t = formatSyncTime(lastSyncTimestamp);
+                label = t ? `Sync G-Sheet tertunda · terakhir ${t}` : 'Sync G-Sheet tertunda · akan dicoba lagi';
+                colorCls = 'text-amber-700';
+            } else if (!enabled) {
+                const t = formatSyncTime(lastSyncTimestamp);
+                label = t ? `Auto Sync nonaktif · terakhir ${t}` : 'Auto Sync nonaktif';
+                colorCls = 'text-[#616973]';
+            } else {
+                const t = formatSyncTime(lastSyncTimestamp);
+                const extra = detail ? ` (${detail})` : '';
+                label = t ? `Auto Sync aktif · ${t}${extra}` : 'Auto Sync aktif · setiap 5 menit';
+                colorCls = 'text-teal-700';
+            }
+
+            if (outEl) { outEl.textContent = label; outEl.className = `text-[11px] mt-0.5 num-tabular ${colorCls}`; }
+            if (dashEl) { dashEl.textContent = `· ${label}`; dashEl.className = `text-[11px] num-tabular ${colorCls}`; }
+        }
+
+        function initAutoSyncUI() {
+            try {
+                const storedTs = parseInt(localStorage.getItem(AUTO_SYNC_LAST_TS_KEY) || '0', 10);
+                if (!isNaN(storedTs) && storedTs > 0) lastSyncTimestamp = storedTs;
+            } catch {}
+            updateAutoSyncStatusUI('idle');
+            if (autoSyncTimer) clearInterval(autoSyncTimer);
+            autoSyncTimer = setInterval(() => {
+                if (isAutoSyncEnabled() && document.visibilityState === 'visible' && navigator.onLine !== false) {
+                    syncFromGoogleSheets({ replaceAll: false, silent: true });
+                }
+            }, AUTO_SYNC_INTERVAL_MS);
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && isAutoSyncEnabled() && navigator.onLine !== false) {
+                    if (Date.now() - lastSyncTimestamp >= AUTO_SYNC_INTERVAL_MS) {
+                        syncFromGoogleSheets({ replaceAll: false, silent: true });
+                    }
+                }
+            });
+            window.addEventListener('online', () => {
+                if (isAutoSyncEnabled() && Date.now() - lastSyncTimestamp >= AUTO_SYNC_COOLDOWN_MS) {
+                    syncFromGoogleSheets({ replaceAll: false, silent: true });
+                }
+            });
+        }
+
+        function scheduleInitialAutoSync() {
+            if (autoSyncInitialDone) return;
+            autoSyncInitialDone = true;
+            if (!isAutoSyncEnabled()) return;
+            setTimeout(() => {
+                if (isAutoSyncEnabled() && navigator.onLine !== false) {
+                    syncFromGoogleSheets({ replaceAll: false, silent: true });
+                }
+            }, 1500);
+        }
+
+        function toggleAutoSync(enabled) {
+            try { localStorage.setItem(AUTO_SYNC_ENABLED_KEY, enabled ? 'true' : 'false'); } catch {}
+            updateAutoSyncStatusUI('idle');
+            if (enabled) {
+                showToast("Auto Sync G-Sheet diaktifkan (setiap 5 menit).", "success");
+                syncFromGoogleSheets({ replaceAll: false, silent: true, force: true });
+            } else {
+                showToast("Auto Sync G-Sheet dijeda.", "success");
+            }
+        }
+
+        function handleSyncButtonClick() {
+            if (currentUser && currentUser.role === 'admin') {
+                openSyncModal();
+            } else {
+                syncFromGoogleSheets({ replaceAll: false, silent: false, force: true });
+            }
         }
 
         function openSyncModal() {
@@ -1773,107 +2820,173 @@
             document.getElementById('sync-modal').classList.add('hidden');
         }
 
-        async function executeSync() {
-            closeSyncModal();
-            if (!GOOGLE_SHEETS_WEBHOOK) {
-                return showToast("Webhook URL Google Sheets belum disetting di koding.", "error");
-            }
-            if (!auth.currentUser || !txCollection) {
-                return showToast("Menunggu koneksi cloud...", "error");
-            }
+        function normalizeSheetItem(item) {
+            return {
+                id: String(item.id || '').trim(),
+                date: String(item.date || '').trim(),
+                lokasi: String(item.lokasi || 'SJA SUKODONO').trim(),
+                operator: String(item.operator || '-').trim(),
+                unit: String(item.unit || '-').trim(),
+                shift: String(item.shift || 'SHIFT 1').trim(),
+                qty: parseFloat(item.qty) || 0,
+                fotoUrl: String(item.fotoUrl || '').trim(),
+                notes: String(item.notes || 'Sync Excel').trim(),
+                bulanSheet: String(item.bulanSheet || '').trim()
+            };
+        }
 
-            showToast("Menghubungkan ke Google Sheets...", "success");
-            
-            let sheetData = null;
-            let fetchedViaCSV = false;
+        function isSheetTxChanged(existing, incoming) {
+            if (!existing) return true;
+            if ((String(existing.date || '').trim()) !== incoming.date) return true;
+            if ((String(existing.lokasi || 'SJA SUKODONO').trim()) !== incoming.lokasi) return true;
+            if ((String(existing.operator || '-').trim()) !== incoming.operator) return true;
+            if ((String(existing.unit || '-').trim()) !== incoming.unit) return true;
+            if ((String(existing.shift || 'SHIFT 1').trim()) !== incoming.shift) return true;
+            if (Math.abs((parseFloat(existing.qty) || 0) - incoming.qty) > 1e-6) return true;
+            if ((String(existing.fotoUrl || '').trim()) !== incoming.fotoUrl) return true;
+            if ((String(existing.notes || 'Sync Excel').trim()) !== incoming.notes) return true;
+            if ((String(existing.bulanSheet || '').trim()) !== incoming.bulanSheet) return true;
+            return false;
+        }
 
+        async function fetchGoogleSheetsData() {
             try {
                 const response = await fetch(GOOGLE_SHEETS_WEBHOOK);
                 if (response.ok) {
-                    sheetData = await response.json();
-                } else {
-                    throw new Error("HTTP error " + response.status);
+                    const json = await response.json();
+                    if (Array.isArray(json)) return json;
+                    throw new Error("Format respons Webhook tidak valid.");
                 }
+                throw new Error("HTTP error " + response.status);
             } catch (err) {
                 console.warn("Gagal fetch Webhook Apps Script (CORS). Mencoba alternatif direct CSV...", err);
-                
                 const csvUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID_FALLBACK}/export?format=csv&gid=${SHEET_GID_FALLBACK}`;
-                
-                try {
-                    const csvResponse = await fetch(csvUrl);
-                    if (!csvResponse.ok) {
-                        throw new Error("Gagal mengunduh CSV. Pastikan Spreadsheet diset 'Siapa saja yang memiliki link dapat melihat'.");
-                    }
-                    const csvText = await csvResponse.text();
-                    const parsedLines = parseCSV(csvText);
-                    
-                    sheetData = [];
-                    for (let i = 1; i < parsedLines.length; i++) {
-                        const row = parsedLines[i];
-                        if (row.length < 5 || !row[0] || !row[4]) continue; 
-                        
-                        let cleanDate = row[0];
-                        try {
-                            const d = new Date(row[0]);
-                            if (!isNaN(d.getTime())) {
-                                const year = d.getFullYear();
-                                const month = String(d.getMonth() + 1).padStart(2, '0');
-                                const day = String(d.getDate()).padStart(2, '0');
-                                cleanDate = `${year}-${month}-${day}`;
-                            } else {
-                                cleanDate = row[0].split(' ')[0];
-                            }
-                        } catch(e) {}
+                const csvResponse = await fetch(csvUrl);
+                if (!csvResponse.ok) {
+                    throw new Error("Gagal mengunduh CSV. Pastikan Spreadsheet diset 'Siapa saja yang memiliki link dapat melihat'.");
+                }
+                const csvText = await csvResponse.text();
+                const parsedLines = parseCSV(csvText);
+                const sheetData = [];
+                for (let i = 1; i < parsedLines.length; i++) {
+                    const row = parsedLines[i];
+                    if (row.length < 5 || !row[0] || !row[4]) continue;
 
-                        let rawQty = row[4] || "0";
-                        if (typeof rawQty === 'string') {
-                            if (rawQty.includes(',') && !rawQty.includes('.')) rawQty = rawQty.replace(',', '.');
-                            else if (rawQty.includes(',') && rawQty.includes('.')) {
-                                const lastComma = rawQty.lastIndexOf(',');
-                                const lastDot = rawQty.lastIndexOf('.');
-                                if (lastComma > lastDot) rawQty = rawQty.replace(/\./g, '').replace(',', '.');
-                                else rawQty = rawQty.replace(/,/g, '');
-                            }
+                    let cleanDate = row[0];
+                    let safeTs = '';
+                    try {
+                        const d = new Date(row[0]);
+                        if (!isNaN(d.getTime())) {
+                            const year = d.getFullYear();
+                            const month = String(d.getMonth() + 1).padStart(2, '0');
+                            const day = String(d.getDate()).padStart(2, '0');
+                            cleanDate = `${year}-${month}-${day}`;
+                            safeTs = String(d.getTime());
+                        } else {
+                            cleanDate = row[0].split(' ')[0];
+                            safeTs = cleanDate.replace(/[^0-9]/g, '') || '0';
                         }
-                        const qtyVal = parseFloat(rawQty) || 0;
-
-                        const trxId = "GSYNC_" + new Date(row[0]).getTime() + "_" + i;
-
-                        sheetData.push({
-                            id: trxId,
-                            date: cleanDate,
-                            operator: row[1] || "",
-                            shift: row[2] || "SHIFT 1",
-                            unit: row[3] || "-",
-                            qty: qtyVal,
-                            fotoUrl: row[5] || "",
-                            lokasi: "SJA SUKODONO", 
-                            notes: row[6] || "Sync dari Google Sheets",
-                            bulanSheet: row[7] ? row[7].trim() : ''
-                        });
+                    } catch (e) {
+                        safeTs = String(row[0]).replace(/[^0-9]/g, '') || '0';
                     }
-                    fetchedViaCSV = true;
-                } catch (csvErr) {
-                    console.error("Semua metode sinkronisasi gagal:", csvErr);
+
+                    let rawQty = row[4] || "0";
+                    if (typeof rawQty === 'string') {
+                        if (rawQty.includes(',') && !rawQty.includes('.')) rawQty = rawQty.replace(',', '.');
+                        else if (rawQty.includes(',') && rawQty.includes('.')) {
+                            const lastComma = rawQty.lastIndexOf(',');
+                            const lastDot = rawQty.lastIndexOf('.');
+                            if (lastComma > lastDot) rawQty = rawQty.replace(/\./g, '').replace(',', '.');
+                            else rawQty = rawQty.replace(/,/g, '');
+                        }
+                    }
+                    const qtyVal = parseFloat(rawQty) || 0;
+                    const trxId = `GSYNC_${safeTs}_${i}`;
+
+                    sheetData.push({
+                        id: trxId,
+                        date: cleanDate,
+                        operator: row[1] || "",
+                        shift: row[2] || "SHIFT 1",
+                        unit: row[3] || "-",
+                        qty: qtyVal,
+                        fotoUrl: row[5] || "",
+                        lokasi: "SJA SUKODONO",
+                        notes: row[6] || "Sync dari Google Sheets",
+                        bulanSheet: row[7] ? row[7].trim() : ''
+                    });
+                }
+                return sheetData;
+            }
+        }
+
+        async function executeSync() {
+            closeSyncModal();
+            await syncFromGoogleSheets({ replaceAll: true, silent: false, force: true });
+        }
+
+        async function syncFromGoogleSheets({ replaceAll = false, silent = false, force = false } = {}) {
+            if (!GOOGLE_SHEETS_WEBHOOK) {
+                if (!silent) showToast("Webhook URL Google Sheets belum disetting di koding.", "error");
+                return;
+            }
+            if (!auth.currentUser || !txCollection) {
+                if (!silent) showToast("Menunggu koneksi cloud...", "error");
+                return;
+            }
+            if (isSheetSyncing) {
+                if (!silent) showToast("Sinkronisasi sedang berjalan...", "success");
+                return;
+            }
+            if (silent && !force) {
+                try {
+                    const lastSharedTs = parseInt(localStorage.getItem(AUTO_SYNC_LAST_TS_KEY) || '0', 10);
+                    if (!isNaN(lastSharedTs) && Date.now() - lastSharedTs < AUTO_SYNC_COOLDOWN_MS) {
+                        lastSyncTimestamp = lastSharedTs;
+                        updateAutoSyncStatusUI('idle');
+                        return;
+                    }
+                } catch {}
+            }
+
+            isSheetSyncing = true;
+            updateAutoSyncStatusUI('syncing');
+            if (!silent) showToast("Menghubungkan ke Google Sheets...", "success");
+
+            let rawSheetData;
+            try {
+                rawSheetData = await fetchGoogleSheetsData();
+            } catch (fetchErr) {
+                console.error("Semua metode sinkronisasi gagal:", fetchErr);
+                isSheetSyncing = false;
+                updateAutoSyncStatusUI('error');
+                if (!silent) {
                     showModalInfo(
-                        "Gagal Sinkronisasi", 
+                        "Gagal Sinkronisasi",
                         `Aplikasi gagal menarik data dari Google Sheets Anda.<br><br>` +
                         `<b>Cara Mengatasinya:</b><br>` +
                         `1. Pastikan file Google Sheet Anda telah diset ke: <b>"Siapa saja yang memiliki link dapat melihat" (Anyone with link can view)</b>.<br>` +
-                        `<span class="text-xs text-red-500 font-mono">Detail Error: ${csvErr.message || err.message}</span>`,
+                        `<span class="text-xs text-red-500 font-mono">Detail Error: ${fetchErr.message}</span>`,
                         true
                     );
-                    return;
                 }
+                return;
             }
 
-            if (!sheetData || sheetData.length === 0) {
-                return showToast("Tidak ada data baru di Google Sheets.", "success");
+            const validItems = (rawSheetData || [])
+                .map(normalizeSheetItem)
+                .filter(item => item.id && item.date && item.qty > 0);
+
+            if (validItems.length === 0) {
+                isSheetSyncing = false;
+                lastSyncTimestamp = Date.now();
+                try { localStorage.setItem(AUTO_SYNC_LAST_TS_KEY, String(lastSyncTimestamp)); } catch {}
+                updateAutoSyncStatusUI('idle');
+                if (!silent) showToast("Tidak ada data baru di Google Sheets.", "success");
+                return;
             }
 
             try {
-                showToast("Menyinkronkan data massal (Mode Timpa Data Super Cepat)...", "success");
-                
                 let commitPromises = [];
                 let batch = writeBatch(db);
                 let operationCount = 0;
@@ -1884,46 +2997,125 @@
                     operationCount = 0;
                 };
 
-                const outTxs = transactions.filter(t => t.type === 'OUT' && !t.isLocked);
-                for (const trx of outTxs) {
-                    batch.delete(doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', trx.id));
-                    operationCount++;
-                    if (operationCount >= 450) commitAndResetBatch(); 
+                let addedCount = 0;
+                let updatedCount = 0;
+                let deletedCount = 0;
+                const now = Date.now();
+
+                const archivedYearsSet = new Set(getArchivedYearsSorted());
+                const archivedIds = new Set(allTransactions.filter(t => t.archivedYear).map(t => t.id));
+                const filteredSheetItems = validItems.filter(item => {
+                    if (archivedIds.has(item.id)) return false;
+                    const yr = getTransactionYear(item);
+                    if (yr && archivedYearsSet.has(yr)) return false;
+                    return true;
+                });
+
+                if (replaceAll) {
+                    if (!silent) showToast("Menyinkronkan data massal (Mode Timpa Data Super Cepat)...", "success");
+                    const outTxs = allTransactions.filter(t => t.type === 'OUT' && !t.isLocked && !t.archivedYear);
+                    for (const trx of outTxs) {
+                        batch.delete(doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', trx.id));
+                        deletedCount++;
+                        operationCount++;
+                        if (operationCount >= 450) commitAndResetBatch();
+                    }
+                    for (const item of filteredSheetItems) {
+                        const docRef = doc(txCollection, item.id);
+                        batch.set(docRef, {
+                            type: 'OUT',
+                            date: item.date,
+                            lokasi: item.lokasi,
+                            operator: item.operator,
+                            unit: item.unit,
+                            shift: item.shift,
+                            qty: item.qty,
+                            fotoUrl: item.fotoUrl,
+                            notes: item.notes,
+                            bulanSheet: item.bulanSheet,
+                            source: 'gsheet',
+                            timestamp: now
+                        });
+                        addedCount++;
+                        operationCount++;
+                        if (operationCount >= 450) commitAndResetBatch();
+                    }
+                } else {
+                    const existingMap = new Map();
+                    allTransactions.forEach(t => { if (t.type === 'OUT') existingMap.set(t.id, t); });
+                    const incomingIds = new Set();
+
+                    for (const item of filteredSheetItems) {
+                        incomingIds.add(item.id);
+                        const existing = existingMap.get(item.id);
+                        if (existing && (existing.isLocked || existing.archivedYear)) continue;
+                        if (!existing || isSheetTxChanged(existing, item)) {
+                            const docRef = doc(txCollection, item.id);
+                            batch.set(docRef, {
+                                type: 'OUT',
+                                date: item.date,
+                                lokasi: item.lokasi,
+                                operator: item.operator,
+                                unit: item.unit,
+                                shift: item.shift,
+                                qty: item.qty,
+                                fotoUrl: item.fotoUrl,
+                                notes: item.notes,
+                                bulanSheet: item.bulanSheet,
+                                source: 'gsheet',
+                                timestamp: existing ? (existing.timestamp || now) : now
+                            });
+                            if (!existing) addedCount++;
+                            else updatedCount++;
+                            operationCount++;
+                            if (operationCount >= 450) commitAndResetBatch();
+                        }
+                    }
+
+                    const staleSyncedTxs = allTransactions.filter(t =>
+                        t.type === 'OUT' &&
+                        !t.isLocked &&
+                        !t.archivedYear &&
+                        (t.source === 'gsheet' || String(t.id).startsWith('GSYNC_')) &&
+                        !incomingIds.has(t.id)
+                    );
+                    for (const stale of staleSyncedTxs) {
+                        batch.delete(doc(db, 'artifacts', appId, 'public', 'data', 'solar_transactions', stale.id));
+                        deletedCount++;
+                        operationCount++;
+                        if (operationCount >= 450) commitAndResetBatch();
+                    }
                 }
 
-                let addedCount = 0;
-                for (const item of sheetData) {
-                    if (!item.date || !item.qty) continue; 
-                    
-                    const docRef = doc(txCollection, item.id.toString()); 
-                    batch.set(docRef, {
-                        type: 'OUT',
-                        date: item.date,
-                        lokasi: item.lokasi || "SJA SUKODONO",
-                        operator: item.operator || "-",
-                        unit: item.unit || "-",
-                        shift: item.shift || "SHIFT 1",
-                        qty: item.qty,
-                        fotoUrl: item.fotoUrl || "",
-                        notes: item.notes || "Sync Excel",
-                        bulanSheet: item.bulanSheet || "",
-                        timestamp: Date.now()
-                    });
-                    addedCount++;
-                    operationCount++;
-                    if (operationCount >= 450) commitAndResetBatch();
-                }
-                
                 if (operationCount > 0) {
                     commitPromises.push(batch.commit());
+                    await Promise.all(commitPromises);
                 }
 
-                await Promise.all(commitPromises);
-                
-                showToast("Sinkronisasi sukses! Data sudah disamakan persis dengan G-Sheet.", "success");
+                lastSyncTimestamp = Date.now();
+                try { localStorage.setItem(AUTO_SYNC_LAST_TS_KEY, String(lastSyncTimestamp)); } catch {}
+
+                const totalChanges = addedCount + updatedCount + deletedCount;
+                if (replaceAll) {
+                    updateAutoSyncStatusUI('idle', `${addedCount} baris disamakan`);
+                    showToast("Sinkronisasi sukses! Data sudah disamakan persis dengan G-Sheet.", "success");
+                } else if (totalChanges > 0) {
+                    const summaryParts = [];
+                    if (addedCount > 0) summaryParts.push(`+${addedCount}`);
+                    if (updatedCount > 0) summaryParts.push(`~${updatedCount}`);
+                    if (deletedCount > 0) summaryParts.push(`-${deletedCount}`);
+                    updateAutoSyncStatusUI('idle', summaryParts.join(' '));
+                    showToast(`${silent ? 'Auto Sync' : 'Sync'} G-Sheet: ${addedCount} baru, ${updatedCount} diperbarui, ${deletedCount} dihapus.`, "success");
+                } else {
+                    updateAutoSyncStatusUI('idle', 'up to date');
+                    if (!silent) showToast("Data pengeluaran sudah sesuai dengan G-Sheet terbaru.", "success");
+                }
             } catch (saveErr) {
                 console.error("Gagal menyimpan hasil sync ke Firebase:", saveErr);
-                showToast("Gagal menyimpan data hasil sinkronisasi.", "error");
+                updateAutoSyncStatusUI('error');
+                if (!silent) showToast("Gagal menyimpan data hasil sinkronisasi.", "error");
+            } finally {
+                isSheetSyncing = false;
             }
         }
 
@@ -1947,11 +3139,46 @@
 
         function getStockBalanceFiltered(txData) {
             const balanceMap = {};
-            ["SJA SEPANJANG", "SJA SEMARANG", "SJA SUKODONO", "SJA KARAWANG"].forEach(loc => balanceMap[loc] = { lokasi: loc, initialBalance: INITIAL_BALANCES[loc] || 0, totalIn: 0, totalOut: 0, currentBalance: INITIAL_BALANCES[loc] || 0 });
+            const initLoc = (loc) => {
+                if (!balanceMap[loc]) {
+                    const base = INITIAL_BALANCES[loc] || 0;
+                    balanceMap[loc] = { lokasi: loc, initialBalance: base, totalIn: 0, totalOut: 0, currentBalance: base };
+                }
+            };
+            ["SJA SEPANJANG", "SJA SEMARANG", "SJA SUKODONO", "SJA KARAWANG"].forEach(initLoc);
+
+            // Carry over ending balances from prior archived years so active/later views stay continuous
+            if (currentArchiveFilter === 'ACTIVE') {
+                allTransactions.forEach(trx => {
+                    if (!trx.archivedYear || trx.type === 'PO') return;
+                    const loc = trx.lokasi || '-';
+                    initLoc(loc);
+                    const qty = parseFloat(trx.qty) || 0;
+                    if (trx.type === 'IN') balanceMap[loc].initialBalance += qty;
+                    else if (trx.type === 'OUT') balanceMap[loc].initialBalance -= qty;
+                    balanceMap[loc].currentBalance = balanceMap[loc].initialBalance;
+                });
+            } else if (currentArchiveFilter !== 'ALL') {
+                const viewYearNum = parseInt(currentArchiveFilter, 10);
+                if (Number.isFinite(viewYearNum)) {
+                    allTransactions.forEach(trx => {
+                        if (!trx.archivedYear || trx.type === 'PO') return;
+                        const archYr = parseInt(trx.archivedYear, 10);
+                        if (!Number.isFinite(archYr) || archYr >= viewYearNum) return;
+                        const loc = trx.lokasi || '-';
+                        initLoc(loc);
+                        const qty = parseFloat(trx.qty) || 0;
+                        if (trx.type === 'IN') balanceMap[loc].initialBalance += qty;
+                        else if (trx.type === 'OUT') balanceMap[loc].initialBalance -= qty;
+                        balanceMap[loc].currentBalance = balanceMap[loc].initialBalance;
+                    });
+                }
+            }
+
             txData.forEach(trx => {
                 if(trx.type === 'PO') return; 
                 const loc = trx.lokasi || '-';
-                if (!balanceMap[loc]) balanceMap[loc] = { lokasi: loc, initialBalance: 0, totalIn: 0, totalOut: 0, currentBalance: 0 };
+                initLoc(loc);
                 const qty = parseFloat(trx.qty) || 0;
                 if (trx.type === 'IN') balanceMap[loc].totalIn += qty; else if (trx.type === 'OUT') balanceMap[loc].totalOut += qty;
                 balanceMap[loc].currentBalance = balanceMap[loc].initialBalance + balanceMap[loc].totalIn - balanceMap[loc].totalOut;
@@ -2045,12 +3272,13 @@
 
         function preparePOData(filteredData) {
             const poStatus = {};
-            filteredData.forEach(trx => { if (trx.type === 'PO') poStatus[trx.poNumber] = { po: trx.poNumber, supplier: trx.supplier, poQty: trx.poQty, received: 0, lokasi: trx.lokasi, datePO: trx.date, lastDateInbound: null, lastTimestamp: trx.timestamp || 0 }; });
+            filteredData.forEach(trx => { if (trx.type === 'PO') { const pQty = parseFloat(trx.poQty) || 0; const pPrice = parseFloat(trx.pricePerLiter) || 0; poStatus[trx.poNumber] = { po: trx.poNumber, supplier: trx.supplier, poQty: pQty, pricePerLiter: pPrice, totalPrice: (trx.totalPrice !== undefined ? (parseFloat(trx.totalPrice) || 0) : (pQty * pPrice)), received: 0, lokasi: trx.lokasi, datePO: trx.date, lastDateInbound: null, lastTimestamp: trx.timestamp || 0 }; } });
             filteredData.forEach(trx => {
                 if (trx.type === 'IN' && trx.po) {
-                    if (!poStatus[trx.po]) poStatus[trx.po] = { po: trx.po, supplier: trx.supplier, poQty: trx.poQty || 0, received: 0, lokasi: trx.lokasi, datePO: trx.date, lastDateInbound: trx.date, lastTimestamp: trx.timestamp || 0 };
-                    poStatus[trx.po].received += trx.qty;
-                    if (!transactions.find(t=> t.type==='PO' && t.poNumber===trx.po) && trx.poQty > poStatus[trx.po].poQty) poStatus[trx.po].poQty = trx.poQty;
+                    const poQtyVal = parseFloat(trx.poQty) || 0;
+                    if (!poStatus[trx.po]) poStatus[trx.po] = { po: trx.po, supplier: trx.supplier, poQty: poQtyVal, pricePerLiter: 0, totalPrice: 0, received: 0, lokasi: trx.lokasi, datePO: trx.date, lastDateInbound: trx.date, lastTimestamp: trx.timestamp || 0 };
+                    poStatus[trx.po].received += (parseFloat(trx.qty) || 0);
+                    if (!transactions.find(t=> t.type==='PO' && t.poNumber===trx.po) && poQtyVal > poStatus[trx.po].poQty) poStatus[trx.po].poQty = poQtyVal;
                     const tStamp = trx.timestamp || 0; if (tStamp > poStatus[trx.po].lastTimestamp) { poStatus[trx.po].lastDateInbound = trx.date; poStatus[trx.po].lastTimestamp = tStamp; }
                 }
             });
@@ -2074,9 +3302,12 @@
                 allFilteredPOs.slice(start, start + ITEMS_PER_PAGE_PO).forEach(p => {
                     const out = p.poQty - p.received, statusTxt = out > 0 ? '<span class="text-xs font-semibold text-amber-700">Open</span>' : (out === 0 ? '<span class="text-xs font-semibold text-teal-700">Closed</span>' : '<span class="text-xs font-semibold text-red-700">Over</span>');
                     const txt = out > 0 ? `<span class="text-amber-700 font-semibold num-tabular">${out} L</span>` : (out === 0 ? `<span class="text-teal-700 font-medium num-tabular">0</span>` : `<span class="text-red-700 font-semibold num-tabular">+${Math.abs(out)} L</span>`);
+                    const priceTxt = p.pricePerLiter > 0 ? formatRupiah(p.pricePerLiter) : '-';
+                    const totalVal = p.totalPrice > 0 ? p.totalPrice : (p.poQty * (p.pricePerLiter || 0));
+                    const totalTxt = totalVal > 0 ? formatRupiah(totalVal) : '-';
                     const oTx = transactions.find(t => t.type === 'PO' && t.poNumber === p.po), pId = oTx ? oTx.id : '';
                     let act = ''; if (currentUser && currentUser.role === 'admin') { act = pId ? renderAdminActionCell(pId, oTx) : `<td class="px-5 py-3.5 text-center text-xs text-[#5C6470]">Tanpa PO</td>`; }
-                    tb.insertAdjacentHTML('beforeend', `<tr class="hover:bg-amber-50/40 transition-colors"><td class="px-5 py-3.5 text-[#5C6470] num-tabular text-xs">${formatDate(p.datePO || p.lastDateInbound)}</td><td class="px-5 py-3.5 font-medium text-[#11161C] font-mono text-xs">${p.po}</td><td class="px-5 py-3.5 text-[#11161C]">${p.supplier}</td><td class="px-5 py-3.5 text-[#5C6470] text-xs font-medium">${p.lokasi || '-'}</td><td class="px-5 py-3.5 text-right num-tabular font-medium text-[#11161C]">${p.poQty}</td><td class="px-5 py-3.5 text-right num-tabular font-semibold text-teal-700">${p.received}</td><td class="px-5 py-3.5 text-right">${txt}</td><td class="px-5 py-3.5 text-center">${statusTxt}</td>${act}</tr>`);
+                    tb.insertAdjacentHTML('beforeend', `<tr class="hover:bg-amber-50/40 transition-colors"><td class="px-5 py-3.5 text-[#5C6470] num-tabular text-xs">${formatDate(p.datePO || p.lastDateInbound)}</td><td class="px-5 py-3.5 font-medium text-[#11161C] font-mono text-xs">${p.po}</td><td class="px-5 py-3.5 text-[#11161C]">${p.supplier}</td><td class="px-5 py-3.5 text-[#5C6470] text-xs font-medium">${p.lokasi || '-'}</td><td class="px-5 py-3.5 text-right num-tabular font-medium text-[#11161C]">${p.poQty}</td><td class="px-5 py-3.5 text-right num-tabular text-[#5C6470] text-xs">${priceTxt}</td><td class="px-5 py-3.5 text-right num-tabular font-semibold text-[#11161C] text-xs">${totalTxt}</td><td class="px-5 py-3.5 text-right num-tabular font-semibold text-teal-700">${p.received}</td><td class="px-5 py-3.5 text-right">${txt}</td><td class="px-5 py-3.5 text-center">${statusTxt}</td>${act}</tr>`);
                 });
                 updatePaginationUI('po');
             }
@@ -2240,13 +3471,50 @@
                 return (b.timestamp || 0) - (a.timestamp || 0);
             });
             const tbody = document.getElementById('table-po-body'), emptyMsg = document.getElementById('empty-po-msg');
+            const avgPriceEl = document.getElementById('po-avg-price');
+            const avgTotalEl = document.getElementById('po-avg-total');
+            const avgMetaEl = document.getElementById('po-avg-meta');
+
+            let sumUnitPrices = 0;
+            let unitPriceCount = 0;
+            let totalPricedAmount = 0;
+            let pricedPOCount = 0;
+            const pricedVendors = new Set();
+
             tbody.innerHTML = '';
             if (pos.length === 0) emptyMsg.classList.remove('hidden'); else {
                 emptyMsg.classList.add('hidden');
                 pos.forEach(trx => {
+                    const pQty = parseFloat(trx.poQty) || 0;
+                    const pPrice = parseFloat(trx.pricePerLiter) || 0;
+                    const pTotal = trx.totalPrice !== undefined ? (parseFloat(trx.totalPrice) || 0) : (pQty * pPrice);
+                    const effectiveTotal = pTotal > 0 ? pTotal : (pQty * pPrice);
+                    const effectivePrice = pPrice > 0 ? pPrice : (pQty > 0 && effectiveTotal > 0 ? effectiveTotal / pQty : 0);
+                    if (effectivePrice > 0) {
+                        sumUnitPrices += effectivePrice;
+                        unitPriceCount++;
+                    }
+                    if (pPrice > 0 || effectiveTotal > 0) {
+                        pricedPOCount++;
+                        totalPricedAmount += effectiveTotal;
+                        const sup = (trx.supplier || '').trim().toUpperCase();
+                        if (sup) pricedVendors.add(sup);
+                    }
+                    const priceTxt = pPrice > 0 ? formatRupiah(pPrice) : '-';
+                    const totalTxt = effectiveTotal > 0 ? formatRupiah(effectiveTotal) : '-';
                     const actionHtml = renderAdminActionCell(trx.id, trx);
-                    tbody.insertAdjacentHTML('beforeend', `<tr class="hover:bg-amber-50/40 transition-colors"><td class="px-5 py-3.5 text-[#5C6470] num-tabular text-xs">${formatDate(trx.date)}</td><td class="px-5 py-3.5 text-xs font-medium text-[#11161C]">${trx.lokasi || '-'}</td><td class="px-5 py-3.5 font-mono font-medium text-xs text-[#11161C]">${trx.poNumber}</td><td class="px-5 py-3.5 text-[#11161C]">${trx.supplier}</td><td class="px-5 py-3.5 text-right num-tabular font-semibold text-[#11161C]">${trx.poQty}</td>${actionHtml}</tr>`);
+                    tbody.insertAdjacentHTML('beforeend', `<tr class="hover:bg-amber-50/40 transition-colors"><td class="px-5 py-3.5 text-[#5C6470] num-tabular text-xs">${formatDate(trx.date)}</td><td class="px-5 py-3.5 text-xs font-medium text-[#11161C]">${trx.lokasi || '-'}</td><td class="px-5 py-3.5 font-mono font-medium text-xs text-[#11161C]">${trx.poNumber}</td><td class="px-5 py-3.5 text-[#11161C]">${trx.supplier}</td><td class="px-5 py-3.5 text-right num-tabular font-semibold text-[#11161C]">${pQty}</td><td class="px-5 py-3.5 text-right num-tabular text-[#5C6470] text-xs">${priceTxt}</td><td class="px-5 py-3.5 text-right num-tabular font-semibold text-teal-800 text-xs">${totalTxt}</td>${actionHtml}</tr>`);
                 });
+            }
+
+            const avgPricePerLiter = unitPriceCount > 0 ? (sumUnitPrices / unitPriceCount) : 0;
+            const avgTotalPO = pricedPOCount > 0 ? (totalPricedAmount / pricedPOCount) : 0;
+            if (avgPriceEl) avgPriceEl.textContent = unitPriceCount > 0 ? formatRupiah(avgPricePerLiter) : '-';
+            if (avgTotalEl) avgTotalEl.textContent = pricedPOCount > 0 ? formatRupiah(avgTotalPO) : '-';
+            if (avgMetaEl) {
+                avgMetaEl.textContent = pricedPOCount > 0
+                    ? `Otomatis dari ${pricedPOCount} PO · ${pricedVendors.size} vendor`
+                    : 'Belum ada data harga PO';
             }
         }
 
@@ -2274,12 +3542,12 @@
         }
 
         function backupData() {
-            if (transactions.length === 0) return showToast("Tidak ada data.", "error");
+            if (allTransactions.length === 0) return showToast("Tidak ada data.", "error");
             
-            const dataToBackup = transactions.filter(trx => {
+            const dataToBackup = allTransactions.filter(trx => {
                 if (trx.type === 'PO' || trx.type === 'IN') return true;
                 if (trx.type === 'OUT') {
-                    return !trx.id.toString().startsWith('GSYNC_');
+                    return trx.source !== 'gsheet' && !trx.id.toString().startsWith('GSYNC_');
                 }
                 return false;
             });
@@ -2305,7 +3573,7 @@
                     const now = Date.now();
                     for (const item of data) {
                         const targetId = (item.id || `${now}_${count}`).toString();
-                        if (!transactions.find(t => t.id === targetId)) {
+                        if (!allTransactions.find(t => t.id === targetId)) {
                             const { id, ...save } = item;
                             await setDoc(doc(txCollection, targetId), { ...save, isLocked: true, source: 'restore', lockedAt: now });
                             count++;
@@ -2330,8 +3598,8 @@
         function closeResetConfirmModal() { document.getElementById('reset-confirm-modal').classList.add('hidden'); }
         async function executeResetAll() {
             if (!txCollection || !auth.currentUser) return;
-            const deletable = transactions.filter(trx => !trx.isLocked);
-            const lockedCount = transactions.length - deletable.length;
+            const deletable = allTransactions.filter(trx => !trx.isLocked && !trx.archivedYear);
+            const lockedCount = allTransactions.length - deletable.length;
             if (deletable.length === 0) {
                 closeResetConfirmModal();
                 return showToast(lockedCount > 0 ? `Tidak ada yang dihapus. ${lockedCount} data terkunci tetap aman.` : "Data kosong.", lockedCount > 0 ? "error" : "success");
@@ -2345,6 +3613,7 @@
         }
 
         window.navigate = navigate; window.handlePOSubmit = handlePOSubmit; window.handleInboundSubmit = handleInboundSubmit;
+        window.calculatePOTotal = calculatePOTotal; window.calculateEditPOTotal = calculateEditPOTotal;
         window.handleOutboundSubmit = handleOutboundSubmit; window.handleInboundPOChange = handleInboundPOChange;
         window.updateInboundPODropdown = updateInboundPODropdown; window.calculateOutstanding = calculateOutstanding;
         window.updateUI = updateUI; window.backupData = backupData; window.restoreData = restoreData;
@@ -2354,9 +3623,13 @@
         window.syncChartTabsAndRender = syncChartTabsAndRender;
         window.renderPergerakanChart = renderPergerakanChart;
         window.renderParetoDeviceChart = renderParetoDeviceChart;
+        window.renderParetoExpenseChart = renderParetoExpenseChart;
         window.openSyncModal = openSyncModal;
         window.closeSyncModal = closeSyncModal;
         window.executeSync = executeSync;
+        window.handleSyncButtonClick = handleSyncButtonClick;
+        window.toggleAutoSync = toggleAutoSync;
+        window.syncFromGoogleSheets = syncFromGoogleSheets;
         window.closeInfoModal = closeInfoModal;
         window.showModalInfo = showModalInfo;
         window.toggleLoginModal = toggleLoginModal;
@@ -2383,6 +3656,12 @@
         window.confirmToggleLockRestore = confirmToggleLockRestore;
         window.closeLockConfirmModal = closeLockConfirmModal;
         window.executeToggleLockRestore = executeToggleLockRestore;
+        window.changeArchiveFilter = changeArchiveFilter;
+        window.openArchiveModal = openArchiveModal;
+        window.closeArchiveModal = closeArchiveModal;
+        window.renderArchivePreview = renderArchivePreview;
+        window.executeArchiveYear = executeArchiveYear;
+        window.executeUnarchiveYear = executeUnarchiveYear;
 
     </script>
 </body>
