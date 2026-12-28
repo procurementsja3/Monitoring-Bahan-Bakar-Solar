@@ -810,8 +810,8 @@
                                         <th class="px-5 py-3.5 font-semibold">Supplier</th>
                                         <th class="px-5 py-3.5 font-semibold">Lokasi</th>
                                         <th class="px-5 py-3.5 font-semibold text-right">Qty PO (L)</th>
-                                        <th class="px-5 py-3.5 font-semibold text-right">Harga / L</th>
-                                        <th class="px-5 py-3.5 font-semibold text-right">Harga Total (Rp)</th>
+                                        <th class="px-5 py-3.5 font-semibold text-right th-admin-aksi hidden">Harga / L</th>
+                                        <th class="px-5 py-3.5 font-semibold text-right th-admin-aksi hidden">Harga Total (Rp)</th>
                                         <th class="px-5 py-3.5 font-semibold text-right">Diterima (L)</th>
                                         <th class="px-5 py-3.5 font-semibold text-right">Outstanding</th>
                                         <th class="px-5 py-3.5 font-semibold text-center">Status</th>
@@ -3302,12 +3302,14 @@
                 allFilteredPOs.slice(start, start + ITEMS_PER_PAGE_PO).forEach(p => {
                     const out = p.poQty - p.received, statusTxt = out > 0 ? '<span class="text-xs font-semibold text-amber-700">Open</span>' : (out === 0 ? '<span class="text-xs font-semibold text-teal-700">Closed</span>' : '<span class="text-xs font-semibold text-red-700">Over</span>');
                     const txt = out > 0 ? `<span class="text-amber-700 font-semibold num-tabular">${out} L</span>` : (out === 0 ? `<span class="text-teal-700 font-medium num-tabular">0</span>` : `<span class="text-red-700 font-semibold num-tabular">+${Math.abs(out)} L</span>`);
+                    const isAdm = !!(currentUser && currentUser.role === 'admin');
                     const priceTxt = p.pricePerLiter > 0 ? formatRupiah(p.pricePerLiter) : '-';
                     const totalVal = p.totalPrice > 0 ? p.totalPrice : (p.poQty * (p.pricePerLiter || 0));
                     const totalTxt = totalVal > 0 ? formatRupiah(totalVal) : '-';
+                    const priceCells = isAdm ? `<td class="px-5 py-3.5 text-right num-tabular text-[#5C6470] text-xs">${priceTxt}</td><td class="px-5 py-3.5 text-right num-tabular font-semibold text-[#11161C] text-xs">${totalTxt}</td>` : '';
                     const oTx = transactions.find(t => t.type === 'PO' && t.poNumber === p.po), pId = oTx ? oTx.id : '';
-                    let act = ''; if (currentUser && currentUser.role === 'admin') { act = pId ? renderAdminActionCell(pId, oTx) : `<td class="px-5 py-3.5 text-center text-xs text-[#5C6470]">Tanpa PO</td>`; }
-                    tb.insertAdjacentHTML('beforeend', `<tr class="hover:bg-amber-50/40 transition-colors"><td class="px-5 py-3.5 text-[#5C6470] num-tabular text-xs">${formatDate(p.datePO || p.lastDateInbound)}</td><td class="px-5 py-3.5 font-medium text-[#11161C] font-mono text-xs">${p.po}</td><td class="px-5 py-3.5 text-[#11161C]">${p.supplier}</td><td class="px-5 py-3.5 text-[#5C6470] text-xs font-medium">${p.lokasi || '-'}</td><td class="px-5 py-3.5 text-right num-tabular font-medium text-[#11161C]">${p.poQty}</td><td class="px-5 py-3.5 text-right num-tabular text-[#5C6470] text-xs">${priceTxt}</td><td class="px-5 py-3.5 text-right num-tabular font-semibold text-[#11161C] text-xs">${totalTxt}</td><td class="px-5 py-3.5 text-right num-tabular font-semibold text-teal-700">${p.received}</td><td class="px-5 py-3.5 text-right">${txt}</td><td class="px-5 py-3.5 text-center">${statusTxt}</td>${act}</tr>`);
+                    let act = ''; if (isAdm) { act = pId ? renderAdminActionCell(pId, oTx) : `<td class="px-5 py-3.5 text-center text-xs text-[#5C6470]">Tanpa PO</td>`; }
+                    tb.insertAdjacentHTML('beforeend', `<tr class="hover:bg-amber-50/40 transition-colors"><td class="px-5 py-3.5 text-[#5C6470] num-tabular text-xs">${formatDate(p.datePO || p.lastDateInbound)}</td><td class="px-5 py-3.5 font-medium text-[#11161C] font-mono text-xs">${p.po}</td><td class="px-5 py-3.5 text-[#11161C]">${p.supplier}</td><td class="px-5 py-3.5 text-[#5C6470] text-xs font-medium">${p.lokasi || '-'}</td><td class="px-5 py-3.5 text-right num-tabular font-medium text-[#11161C]">${p.poQty}</td>${priceCells}<td class="px-5 py-3.5 text-right num-tabular font-semibold text-teal-700">${p.received}</td><td class="px-5 py-3.5 text-right">${txt}</td><td class="px-5 py-3.5 text-center">${statusTxt}</td>${act}</tr>`);
                 });
                 updatePaginationUI('po');
             }
